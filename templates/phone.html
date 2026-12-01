@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Authenticator (demo phone)</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="phone-page">
+<main class="phone-wrap">
+  <div class="phone" id="phone" data-url="{{ url_for('phone_code', email=u.email) }}">
+    <div class="ph-status"><span id="ph-clock">9:41</span><span>5G &#9646;&#9646;&#9646;</span></div>
+    <div class="ph-head">Authenticator</div>
+    <div class="ph-card">
+      <div class="ph-issuer">SecureMail Prototype</div>
+      <div class="ph-acct">{{ u.email }}</div>
+      <div class="ph-row">
+        <div class="ph-code" id="ph-code">--- ---</div>
+        <svg class="ph-ring" viewBox="0 0 60 60" aria-hidden="true">
+          <circle class="bg" cx="30" cy="30" r="26"/>
+          <circle id="ph-arc" class="arc" cx="30" cy="30" r="26" stroke-dasharray="163.36" stroke-dashoffset="0" transform="rotate(-90 30 30)"/>
+          <text id="ph-sec" x="30" y="35.5" text-anchor="middle">30</text>
+        </svg>
+      </div>
+    </div>
+    <p class="ph-help">A new code every 30 seconds. Each code works once.</p>
+  </div>
+  <p class="ph-note"><b>DEMO ONLY.</b> This window stands in for {{ u.name }}'s phone. In real use it is Google or Microsoft Authenticator, and the code never appears in the email app.</p>
+</main>
+</body>
+</html>

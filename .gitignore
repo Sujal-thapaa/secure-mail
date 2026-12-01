@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.claude/
+master.key
+securemail.db
+*.db-journal
+.DS_Store
+.env
+.env.*

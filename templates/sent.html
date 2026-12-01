@@ -1,0 +1,106 @@
+{% extends "mail.html" %}
+{% block title %}{{ msg.subject ~ ' · ' if msg }}Sent · SecureMail{% endblock %}
+{% block pane %}
+{% if not msg %}
+  <div class="empty-state">
+    {{ icon('send','xl') }}
+    <h2>Select a sent message</h2>
+    <p>Open a message to see who can read it, who has opened it, and to revoke access.</p>
+    <p><a class="btn" href="{{ url_for('compose') }}">{{ icon('plus') }} New message</a></p>
+  </div>
+{% else %}
+<div class="pane-inner">
+  <a class="back-btn" href="{{ url_for('sent') }}">{{ icon('back') }} Sent</a>
+  <header class="msg-head">
+    <h2>{{ msg.subject }}</h2>
+    <div class="chips">
+      <span class="pill brand">{{ icon('lock','sm') }} Encrypted</span>
+      <span class="pill">{{ icon('key','sm') }} MFA required</span>
+      <span class="pill">{{ icon('undo','sm') }} Revocable</span>
+    </div>
+    <div class="from-row">
+      <span class="avatar {{ me.email|avclass }}">{{ me.name|initials }}</span>
+      <div><b>{{ me.name }}</b> <span class="muted">&lt;{{ me.email }}&gt;</span>
+        <div class="muted">to {{ recips|map(attribute='recipient_email')|join(', ') }}</div></div>
+      <div class="when muted">{{ timeel(msg.sent_at, 'long') }}</div>
+    </div>
+  </header>
+
+  <section class="card pad">
+    <h3>Message <small class="muted">(your copy)</small></h3>
+    <div class="mail-body">{{ body }}</div>
+  </section>
+
+  <section class="card">
+    <div class="sec-pad">
+      <h3>Who can read this message</h3>
+      <p class="lead">Revoking flips the recipient's permission to <b>false</b>. It takes effect on their very next open, even if they pass MFA. It can't recall text they already read or copied.</p>
+    </div>
+    <div class="tablewrap">
+      <table class="grid">
+        <tr><th>Recipient</th><th>Access</th><th>Opened</th><th>Last opened</th><th></th></tr>
+        {% for r in recips %}
+        {% set st = stats.get(r.recipient_email) %}
+        <tr>
+          <td><div class="who"><span class="avatar sm {{ r.recipient_email|avclass }}">{{ r.name|initials }}</span>
+            <div><b>{{ r.name }}</b><small class="muted">{{ r.recipient_email }}{% if not r.registered %} &middot; no account yet{% endif %}</small></div></div></td>
+          <td>{% if r.allowed %}<span class="pill ok">{{ icon('check','sm') }} Active</span>{% else %}<span class="pill bad">{{ icon('ban','sm') }} Revoked</span>{% endif %}</td>
+          <td>{{ (st.opens if st else 0) or 0 }}{% if st and st.denied %} <small class="muted">({{ st.denied }} denied)</small>{% endif %}</td>
+          <td>{% if st and st.last %}{{ timeel(st.last) }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+          <td>
+            <form class="inline" method="post" action="{{ url_for('permission', mid=msg.id) }}"
+              {% if r.allowed %}data-confirm="Revoke access for {{ r.recipient_email }}? They will be denied on their next attempt, even with a valid MFA code."{% endif %}>
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="recipient" value="{{ r.recipient_email }}">
+              {% if r.allowed %}
+                <button class="btn danger sm" name="action" value="revoke">{{ icon('ban','sm') }} Revoke</button>
+              {% else %}
+                <button class="btn ghost sm" name="action" value="restore">{{ icon('undo','sm') }} Restore</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    <form class="inline-form" method="post" action="{{ url_for('permission_add', mid=msg.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="email" name="recipient" placeholder="Give another person access (email)" aria-label="Email address to grant access" required>
+      <button class="btn ghost" type="submit">{{ icon('plus','sm') }} Grant access</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="sec-pad"><h3>Access activity</h3><p class="lead">Every open attempt, newest first.</p></div>
+    <ul class="timeline">
+      {% for ev in events %}
+      <li class="tl">
+        {% if ev.outcome == 'GRANTED' %}
+          <span class="bubble ok">{{ icon('check','sm') }}</span>
+          <div class="txt"><b>{{ ev.user_email }}</b> opened the message<small>MFA verified &middot; permission active</small></div>
+        {% elif ev.outcome == 'DENIED' %}
+          <span class="bubble bad">{{ icon('x','sm') }}</span>
+          <div class="txt"><b>{{ ev.user_email }}</b> was denied<small>{{ ev.reason }}</small></div>
+        {% elif ev.outcome == 'PERMISSION_REVOKED' %}
+          <span class="bubble warn">{{ icon('ban','sm') }}</span>
+          <div class="txt">You revoked access for <b>{{ ev.target }}</b></div>
+        {% elif ev.outcome == 'PERMISSION_RESTORED' %}
+          <span class="bubble warn">{{ icon('undo','sm') }}</span>
+          <div class="txt">You restored access for <b>{{ ev.target }}</b></div>
+        {% elif ev.outcome == 'PERMISSION_GRANTED' %}
+          <span class="bubble warn">{{ icon('plus','sm') }}</span>
+          <div class="txt">You granted access to <b>{{ ev.target }}</b></div>
+        {% else %}
+          <span class="bubble">{{ icon('send','sm') }}</span>
+          <div class="txt">You sent this message<small>to {{ ev.target }}</small></div>
+        {% endif %}
+        <time class="ts" data-mode="short" datetime="{{ ev.ts.replace(' ', 'T') }}Z">{{ ev.ts }} UTC</time>
+      </li>
+      {% else %}
+      <li class="tl"><div class="txt muted">No activity yet. Nobody has tried to open this message.</div></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

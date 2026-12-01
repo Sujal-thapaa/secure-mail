@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_parts.html" import inbox_item, sent_item %}
+{% block bodyclass %}mail{% if pane_open %} pane-open{% endif %}{% endblock %}
+{% block main %}
+<section class="list" aria-label="Messages">
+  <div class="list-head">
+    <h1>{{ 'Sent' if me.role == 'sender' else 'Inbox' }}</h1>
+    <span class="muted">{{ items|length }} message{{ '' if items|length == 1 else 's' }}</span>
+  </div>
+  <div class="field-icon">{{ icon('search') }}<input id="filter" type="search" placeholder="Search messages" autocomplete="off" aria-label="Search messages"></div>
+  <ul class="mail-list">
+    {% for it in items %}
+      {% if me.role == 'sender' %}{{ sent_item(it, active) }}{% else %}{{ inbox_item(it, active) }}{% endif %}
+    {% else %}
+      <li class="list-empty">No messages yet.</li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="pane" aria-label="Message">
+  {% block pane %}
+  <div class="empty-state">{{ icon('mail','xl') }}<h2>Select a message</h2><p>Choose a message from the list.</p></div>
+  {% endblock %}
+</section>
+{% endblock %}

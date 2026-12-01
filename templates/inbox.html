@@ -1,0 +1,85 @@
+{% extends "mail.html" %}
+{% from "_parts.html" import step %}
+{% block title %}{{ msg.subject ~ ' · ' if msg }}Inbox · SecureMail{% endblock %}
+{% block pane %}
+{% if not msg %}
+  <div class="empty-state">
+    {{ icon('shield-check','xl') }}
+    <h2>Select a message to read</h2>
+    <p>Every message here is encrypted. You'll confirm it's you with your authenticator code before it opens.</p>
+  </div>
+{% else %}
+<div class="pane-inner">
+  <a class="back-btn" href="{{ url_for('inbox') }}">{{ icon('back') }} Inbox</a>
+  <header class="msg-head">
+    <h2>{{ msg.subject }}</h2>
+    <div class="chips">
+      <span class="pill brand">{{ icon('lock','sm') }} Encrypted</span>
+      <span class="pill">{{ icon('key','sm') }} MFA required</span>
+      <span class="pill">{{ icon('shield','sm') }} Permission checked on every open</span>
+    </div>
+    <div class="from-row">
+      <span class="avatar {{ msg.sender|avclass }}">{{ msg.sender_name|initials }}</span>
+      <div><b>{{ msg.sender_name }}</b> <span class="muted">&lt;{{ msg.sender }}&gt;</span><div class="muted">to me</div></div>
+      <div class="when muted">{{ timeel(msg.sent_at, 'long') }}</div>
+    </div>
+  </header>
+
+  {% if not attempted %}
+    {% set s_mfa, s_perm, s_dec = 'now', 'todo', 'todo' %}
+    {% set t_mfa, t_perm, t_dec = 'Waiting for code', 'Checked on the server', 'After both checks' %}
+  {% else %}
+    {% set s_mfa = 'done' if res.mfa_ok else 'fail' %}
+    {% set s_perm = ('done' if res.perm_ok else 'fail') if res.mfa_ok else 'skip' %}
+    {% set s_dec = 'done' if res.granted else ('skip' if not res.mfa_ok else 'fail') %}
+    {% set t_mfa = 'Verified' if res.mfa_ok else 'Not verified' %}
+    {% set t_perm = ('Still active' if res.perm_ok else 'No longer active') if res.mfa_ok else 'Shown after MFA passes' %}
+    {% set t_dec = 'Decrypted' if res.granted else 'Stays locked' %}
+  {% endif %}
+  <ol class="stepper" aria-label="Verification steps">
+    {{ step(1, 'done', 'Signed in', 'Account verified') }}
+    {{ step(2, s_mfa, 'Authenticator code', t_mfa) }}
+    {{ step(3, s_perm, 'Permission check', t_perm) }}
+    {{ step(4, s_dec, 'Decrypt', t_dec) }}
+  </ol>
+
+  {% if attempted and res.granted %}
+    <div class="banner ok">{{ icon('shield-check') }}<div><b>Access granted</b><span>Your code was verified and the sender's permission is active. Checked at {{ timeel(now, 'clock') }}.</span></div></div>
+    <article class="card pad"><div class="mail-body">{{ res.body }}</div></article>
+    <p class="hint">The message stays encrypted on the server. Opening it again needs a new code and a fresh permission check, so if the sender revokes your access you will not be able to reopen it.</p>
+    <p><a class="btn ghost" href="{{ url_for('inbox') }}">{{ icon('lock','sm') }} Close message</a></p>
+  {% else %}
+    {% if attempted %}
+      {% if res.error %}
+        <div class="banner warn">{{ icon('alert') }}<div><b>We couldn't verify your access</b><span>The server could not complete its checks, so the message stays locked. (The system fails closed.)</span></div></div>
+      {% elif res.mfa_kind == 'locked' %}
+        <div class="banner bad">{{ icon('lock') }}<div><b>Too many incorrect codes</b><span>For your protection, code entry is locked for 5 minutes.</span></div></div>
+      {% elif res.mfa_kind == 'replay' %}
+        <div class="banner warn">{{ icon('clock') }}<div><b>That code was already used</b><span>Each code works only once. Wait for the next code{% if res.retry_in %} (about {{ res.retry_in }}s){% endif %} and try again.</span></div></div>
+      {% elif not res.mfa_ok %}
+        <div class="banner bad">{{ icon('x') }}<div><b>That code didn't work</b><span>It may be mistyped or expired. {{ res.attempts_left }} attempt{{ '' if res.attempts_left == 1 else 's' }} left before a temporary lock.</span></div></div>
+      {% else %}
+        <div class="banner bad">{{ icon('ban') }}<div><b>Access revoked</b><span>The sender has removed your access to this message. Even with a valid code, it stays encrypted.</span></div></div>
+      {% endif %}
+    {% endif %}
+
+    {% if not attempted or res.mfa_kind in ('invalid', 'replay') %}
+    <section class="card lock-card">
+      <div class="lock-ic">{{ icon('lock','lg') }}</div>
+      <h3>This message is protected</h3>
+      <p>Enter the 6-digit code from your authenticator app. The server then checks that the sender still allows you to read it.</p>
+      <div class="cipher" aria-hidden="true">{{ cipher }}</div>
+      <form method="post" action="{{ url_for('open_message', mid=msg.id) }}" class="code-form" autocomplete="off">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input class="code-input" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" aria-label="6-digit authenticator code" required>
+        <button class="btn" type="submit">{{ icon('key','sm') }} Verify &amp; open</button>
+      </form>
+      {% if demo %}<p class="hint">Demo: your code is on the <a href="{{ url_for('phone', email=me.email) }}" target="demo-phone" data-popup="380,780">demo phone</a>.</p>{% endif %}
+    </section>
+    {% else %}
+      <p><a class="btn ghost" href="{{ url_for('inbox') }}">{{ icon('back','sm') }} Back to inbox</a></p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

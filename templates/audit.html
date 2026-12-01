@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Security log · SecureMail{% endblock %}
+{% block main %}
+<main class="page"><div class="page-inner">
+  <h1>Security log</h1>
+  <p class="sub">{% if me.role == 'sender' %}Every access decision for your messages, with both checks recorded. This is the evidence behind the testing table.{% else %}Your own sign-in and message-open activity.{% endif %}</p>
+  <div class="filters" role="group" aria-label="Filter events">
+    <button class="fchip" data-group="all" aria-pressed="true">All</button>
+    <button class="fchip" data-group="granted" aria-pressed="false">Granted</button>
+    <button class="fchip" data-group="denied" aria-pressed="false">Denied</button>
+    {% if me.role == 'sender' %}<button class="fchip" data-group="changes" aria-pressed="false">Permission changes</button>{% endif %}
+    <button class="fchip" data-group="signin" aria-pressed="false">Sign-in failures</button>
+  </div>
+  <div class="card tablewrap">
+    <table class="grid">
+      <tr><th>Time</th><th>User</th><th>Message</th><th>MFA</th><th>Permission</th><th>Outcome</th><th>Detail</th></tr>
+      {% for r in rows %}
+      {% set decision = r.outcome in ('GRANTED', 'DENIED') %}
+      <tr data-group="{{ 'granted' if r.outcome == 'GRANTED' else 'denied' if r.outcome == 'DENIED' else 'signin' if r.outcome == 'LOGIN_FAILED' else 'changes' }}">
+        <td>{{ timeel(r.ts) }}</td>
+        <td>{{ r.user_email }}</td>
+        <td>{% if r.message_id %}#{{ r.message_id }} {{ r.subject }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        <td>{% if decision %}{% if r.mfa_ok %}<span class="pill ok">{{ icon('check','sm') }} True</span>{% else %}<span class="pill bad">{{ icon('x','sm') }} False</span>{% endif %}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        <td>{% if decision and (me.role == 'sender' or r.mfa_ok) %}{% if r.perm_ok %}<span class="pill ok">{{ icon('check','sm') }} True</span>{% else %}<span class="pill bad">{{ icon('x','sm') }} False</span>{% endif %}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+        <td>{% if r.outcome == 'GRANTED' %}<span class="pill ok">Granted</span>{% elif r.outcome == 'DENIED' %}<span class="pill bad">Denied</span>{% elif r.outcome == 'LOGIN_FAILED' %}<span class="pill bad">Sign-in failed</span>{% else %}<span class="pill warn">{{ r.outcome.replace('_', ' ').title() }}</span>{% endif %}</td>
+        <td>{% if r.outcome == 'DENIED' and me.role != 'sender' and not r.mfa_ok %}Authenticator code rejected{% else %}{{ r.reason }}{% if r.target %} &middot; {{ r.target }}{% endif %}{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="muted">No events yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div></main>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Sign in · SecureMail{% endblock %}
+{% block main %}
+<main class="auth">
+  <section class="auth-hero">
+    <h1>Encrypted email that stays under the sender's control.</h1>
+    <p>Two independent checks guard every protected message:</p>
+    <ol class="how">
+      <li><span class="num">1</span><div><b>Independent MFA</b><span>A code from your authenticator app, never delivered to your inbox, so a hijacked email account is not enough.</span></div></li>
+      <li><span class="num">2</span><div><b>Live permission check</b><span>On every open, the server asks whether the sender still allows you in. Revoke once, locked out next time.</span></div></li>
+    </ol>
+    <p class="muted"><small>CSCI 3080 prototype. A simulation: it is not connected to Microsoft Purview, Gmail or any real mail service.</small></p>
+  </section>
+
+  <section class="auth-card">
+    <h2>{{ 'Add another account' if request.args.get('add') else 'Sign in' }}</h2>
+    <p class="muted">Step 1 of 2. Your authenticator code is requested when you open a protected message.</p>
+    <form method="post" action="{{ url_for('login') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" required autocomplete="username" autofocus>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <div class="form-actions"><button class="btn block" type="submit">Continue</button></div>
+    </form>
+    {% if demo %}
+    <div class="demo-box">
+      <div class="demo-title">Demo accounts &middot; click to sign in</div>
+      {% for a in demo_accounts %}
+      <button type="button" class="demo-acct" data-fill-email="{{ a.email }}" data-fill-pass="{{ a.password }}">
+        <span class="avatar sm {{ a.email|avclass }}">{{ a.name|initials }}</span>
+        <span><b>{{ a.name }}</b><small>{{ a.email }} &middot; {{ a.role }}</small></span>
+      </button>
+      {% endfor %}
+      <small class="muted">Demo mode is on. Turn it off with <code>SECURE_MAIL_DEMO=0</code>.</small>
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}MFA setup · SecureMail{% endblock %}
+{% block main %}
+<main class="page"><div class="page-inner">
+  <h1>Set up your authenticator</h1>
+  <p class="sub">This is your independent second factor. It lives on your phone, not in your inbox.</p>
+  <div class="two-col">
+    <section class="card pad">
+      <h3>Scan with your phone</h3>
+      <p class="lead">Google Authenticator, Microsoft Authenticator or Authy.</p>
+      <img class="qr" src="{{ qr }}" alt="QR code for adding SecureMail to your authenticator app">
+      <p class="help center">Or enter this key manually</p>
+      <div class="mono">{{ secret }}</div>
+    </section>
+    <section class="card pad">
+      <h3>How it works</h3>
+      <ol class="steps">
+        <li>Scan the QR code. A 6-digit code appears in your app and changes every 30 seconds.</li>
+        <li>Open any protected message and type the current code.</li>
+        <li>The server also checks that the sender still allows you in. Both must pass.</li>
+      </ol>
+      {% if demo %}
+      <p><a class="btn" href="{{ url_for('phone', email=me.email) }}" target="demo-phone" data-popup="380,780">{{ icon('phone','sm') }} Open demo phone</a></p>
+      <p class="help">Demo mode: this opens a simulated phone showing your live code, so you don't need a real device.</p>
+      {% endif %}
+      <p class="note">Prototype only. A real deployment would show this QR code once, after identity proofing, so someone with just your email password can't register their own device.</p>
+    </section>
+  </div>
+</div></main>
+{% endblock %}

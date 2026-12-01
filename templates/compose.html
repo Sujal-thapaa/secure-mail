@@ -1,0 +1,29 @@
+{% extends "mail.html" %}
+{% block title %}New message · SecureMail{% endblock %}
+{% block pane %}
+<div class="pane-inner">
+  <a class="back-btn" href="{{ url_for('sent') }}">{{ icon('back') }} Sent</a>
+  <header class="msg-head">
+    <h2>New message</h2>
+    <div class="chips">
+      <span class="pill brand">{{ icon('lock','sm') }} Encrypted before it is stored</span>
+      <span class="pill">{{ icon('key','sm') }} MFA required to open</span>
+      <span class="pill">{{ icon('undo','sm') }} Revocable any time</span>
+    </div>
+  </header>
+  <form class="card pad" method="post" action="{{ url_for('compose') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="first" for="recipients">To</label>
+    <input id="recipients" name="recipients" value="{{ form.recipients }}" placeholder="sujal@gmail.com" required autofocus autocomplete="off">
+    <div class="help">Separate several addresses with commas. Demo recipients: sujal@gmail.com, wrong@yahoo.com</div>
+    <label for="subject">Subject</label>
+    <input id="subject" name="subject" value="{{ form.subject }}" maxlength="200" required autocomplete="off">
+    <label for="body">Message</label>
+    <textarea id="body" name="body" required>{{ form.body }}</textarea>
+    <div class="form-actions">
+      <button class="btn" type="submit">{{ icon('send','sm') }} Encrypt &amp; send</button>
+      <a class="btn ghost" href="{{ url_for('sent') }}">Discard</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Demo guide · SecureMail{% endblock %}
+{% block main %}
+{% set seen = cov|selectattr('count')|list|length %}
+<main class="page"><div class="page-inner">
+  <h1>Demo guide</h1>
+  <p class="sub">Walk through the four cases from the report's testing table. Progress below updates from the real security log.</p>
+
+  <div class="two-col">
+    <div>
+      <section class="card scen">
+        <div class="scen-h"><h3>1. Authorized recipient</h3>{% if cov[0].count %}<span class="pill ok">{{ icon('check','sm') }} Done</span>{% else %}<span class="pill">Not yet</span>{% endif %}</div>
+        <p class="muted">MFA true &middot; Permission true &rarr; access granted</p>
+        <ol>
+          <li>Sign in as <b>Sujal</b> and open <i>Q3 Financial Report</i>.</li>
+          <li>Open the <b>Demo phone</b> (top bar) and type the 6-digit code.</li>
+          <li>The message decrypts.</li>
+        </ol>
+      </section>
+      <section class="card scen">
+        <div class="scen-h"><h3>2. Hijacked email account</h3>{% if cov[2].count %}<span class="pill ok">{{ icon('check','sm') }} Done</span>{% else %}<span class="pill">Not yet</span>{% endif %}</div>
+        <p class="muted">MFA false &middot; Permission true &rarr; denied</p>
+        <ol>
+          <li>Pretend an attacker has Sujal's password but not his phone.</li>
+          <li>Open the message and type a wrong code, such as <kbd>000000</kbd>.</li>
+          <li>Denied. It stays encrypted, and five bad codes lock the account for five minutes.</li>
+        </ol>
+      </section>
+      <section class="card scen">
+        <div class="scen-h"><h3>3. Revoked after the fact</h3>{% if cov[1].count %}<span class="pill ok">{{ icon('check','sm') }} Done</span>{% else %}<span class="pill">Not yet</span>{% endif %}</div>
+        <p class="muted">MFA true &middot; Permission false &rarr; denied</p>
+        <ol>
+          <li>Account menu &rarr; switch to <b>Nobel</b> (sign in first via <i>Add another account</i>).</li>
+          <li>Sent &rarr; <i>Q3 Financial Report</i> &rarr; <b>Revoke</b> Sujal.</li>
+          <li>Switch back to Sujal and type a <b>fresh, valid</b> code (wait for the phone's next code).</li>
+          <li>Denied with "Access revoked", even though MFA passed.</li>
+        </ol>
+      </section>
+      <section class="card scen">
+        <div class="scen-h"><h3>4. Both checks fail</h3>{% if cov[3].count %}<span class="pill ok">{{ icon('check','sm') }} Done</span>{% else %}<span class="pill">Not yet</span>{% endif %}</div>
+        <p class="muted">MFA false &middot; Permission false &rarr; denied</p>
+        <ol>
+          <li>With Sujal still revoked, type a wrong code.</li>
+          <li>Denied. The screen says only that the code failed, so someone without the phone can't learn whether access was revoked.</li>
+        </ol>
+      </section>
+      <section class="card scen">
+        <div class="scen-h"><h3>Bonus: sent to the wrong person</h3></div>
+        <ol>
+          <li>As Nobel, open <i>Lab results - Patient #8841</i>. It went to Alex by mistake.</li>
+          <li>Revoke Alex <b>before</b> Alex opens it. Alex can never read it, and the activity list shows the denied attempt.</li>
+          <li>Use <b>Restore</b> to give access back.</li>
+        </ol>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="sec-pad"><h3>Truth-table coverage <span class="pill {{ 'ok' if seen == 4 else '' }}">{{ seen }} of 4</span></h3>
+          <p class="lead">Each row turns green once it has happened and gave the expected result.</p></div>
+        <div class="tablewrap">
+        <table class="grid cov">
+          <tr><th>MFA</th><th>Permission</th><th>Expected</th><th>Seen</th><th></th></tr>
+          {% for c in cov %}
+          <tr><td>{{ 'True' if c.mfa else 'False' }}</td><td>{{ 'True' if c.perm else 'False' }}</td>
+            <td>{{ 'Granted' if c.expected == 'GRANTED' else 'Denied' }}</td><td>{{ c.count }}&times;</td>
+            <td>{% if c.wrong %}<span class="tick bad">&#10007; mismatch</span>{% elif c.count %}<span class="tick ok">&#10003; verified</span>{% else %}<span class="tick no">not yet</span>{% endif %}</td></tr>
+          {% endfor %}
+        </table></div>
+      </section>
+
+      <section class="card pad">
+        <h3>Demo accounts</h3>
+        <div class="tablewrap"><table class="grid">
+          <tr><th>Account</th><th>Password</th><th>Phone</th></tr>
+          {% for a in demo_accounts %}
+          <tr><td><div class="who"><span class="avatar sm {{ a.email|avclass }}">{{ a.name|initials }}</span><div><b>{{ a.name }}</b><small class="muted">{{ a.email }}</small></div></div></td>
+            <td><code>{{ a.password }}</code></td>
+            <td>{% if a.role == 'recipient' %}<a class="btn ghost sm" href="{{ url_for('phone', email=a.email) }}" target="demo-phone" data-popup="380,780">{{ icon('phone','sm') }} Open</a>{% else %}<span class="muted">&mdash;</span>{% endif %}</td></tr>
+          {% endfor %}
+        </table></div>
+        <p class="help">The demo phone stands in for the recipient's authenticator app. It is a separate window on purpose: someone with only the email password never sees it.</p>
+      </section>
+
+      <section class="card pad">
+        <h3>Tips for the presentation</h3>
+        <ul>
+          <li>Each code works <b>once</b> (replay protection). If you reuse one, wait for the ring to reach zero.</li>
+          <li>Switch accounts from the avatar menu. You can stay signed in as both.</li>
+          <li>Open the <b>Security log</b> at the end. Every attempt is there.</li>
+        </ul>
+        <form method="post" action="{{ url_for('demo_reset') }}" data-confirm="Reset all demo data and sign everyone out?">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="btn ghost">{{ icon('refresh','sm') }} Reset demo data</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</div></main>
+{% endblock %}
