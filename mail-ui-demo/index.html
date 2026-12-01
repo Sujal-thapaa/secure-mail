@@ -1,0 +1,1464 @@
+<!doctype html>
+<html lang="en" data-theme="light" class="no-anim">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mail</title>
+<style>
+/* ============================================================
+   Design tokens
+   ============================================================ */
+:root{
+  --accent:#0078d4; --accent-hover:#106ebe; --accent-press:#005a9e; --link:#0f6cbd;
+  --frame:#0f548c; --frame-hover:rgba(255,255,255,.12);
+  --bg:#ffffff; --folders:#f5f5f5; --list:#ffffff; --reader:#fafafa; --card:#ffffff; --subtle:#fafafa;
+  --text:#242424; --body:#242424; --text2:#616161; --text3:#8a8a8a;
+  --border:#e0e0e0; --divider:#f0f0f0; --hover:#f0f0f0; --hover-strong:#e0e0e0;
+  --row-hover:#f3f8fd; --row-sel:#e0eefa; --folder-sel:#e8f1fb;
+  --flag:#ca5010; --flag-bg:#fff8ec; --mention-bg:#ebf3fc; --code-bg:#f3f3f3;
+  --search-bg:#f5f5f5; --compose-title:#f5f5f5; --danger:#c50f1f; --mark:#fff100;
+  --warn-bg:#fff4ce; --warn-fg:#4d3a00;
+  --shadow2:0 0 2px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.14);
+  --shadow16:0 0 2px rgba(0,0,0,.12),0 8px 16px rgba(0,0,0,.14);
+  --shadow28:0 0 8px rgba(0,0,0,.12),0 14px 28px rgba(0,0,0,.24);
+  --r:4px; --r-lg:8px;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --link:#479ef5;
+  --frame:#0f0f0f; --frame-hover:rgba(255,255,255,.08);
+  --bg:#1f1f1f; --folders:#2d2d2d; --list:#252525; --reader:#1f1f1f; --card:#292929; --subtle:#2b2b2b;
+  --text:#ffffff; --body:#d6d6d6; --text2:#adadad; --text3:#8a8a8a;
+  --border:#3d3d3d; --divider:#333333; --hover:#333333; --hover-strong:#454545;
+  --row-hover:#2c3440; --row-sel:#1e3a56; --folder-sel:#1e3a56;
+  --flag:#f38a46; --flag-bg:rgba(202,80,16,.13); --mention-bg:rgba(71,158,245,.16); --code-bg:#333333;
+  --search-bg:#2d2d2d; --compose-title:#333333; --danger:#f1707b; --mark:rgba(255,241,0,.35);
+  --warn-bg:#463100; --warn-fg:#ffe8a3;
+  --shadow2:0 0 2px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.4);
+  --shadow16:0 0 2px rgba(0,0,0,.4),0 8px 16px rgba(0,0,0,.5);
+  --shadow28:0 0 8px rgba(0,0,0,.4),0 14px 28px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font-family:"Segoe UI","Segoe UI Web (West European)",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",sans-serif;
+  font-size:14px;line-height:1.4;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+svg.sm{width:16px;height:16px} svg.xs{width:14px;height:14px}
+.flag-on{color:var(--flag)!important;fill:var(--flag)}
+.pin-on{color:var(--accent)!important;fill:var(--accent)}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+.no-anim *,.no-anim *::before,.no-anim *::after{transition:none!important;animation:none!important}
+.topbar,.rail,.folders,.list,.reader,.msg,.folder,.compose,.btn,.tab,.att,.top-search,.c-title,.c-field,.menu{
+  transition:background-color .2s ease,color .2s ease,border-color .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+
+/* ============================================================
+   Shell
+   ============================================================ */
+.app{display:grid;grid-template-rows:48px 1fr;height:100vh;height:100dvh}
+.topbar{display:flex;align-items:center;gap:8px;padding:0 10px 0 0;background:var(--frame);color:#fff;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;width:280px;flex:none;padding-left:12px;font-weight:600;font-size:16px;letter-spacing:-.1px}
+.logo{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(140deg,#28a8ea 0%,#0078d4 55%,#0358a7 100%);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.logo svg{width:18px;height:18px;stroke-width:2}
+.top-search{flex:0 1 40%;min-width:180px;margin:0 auto;display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 12px;
+  border-radius:999px;background:var(--search-bg);color:var(--text2)}
+.top-search:focus-within{box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+.top-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:14px}
+.top-search input::placeholder{color:var(--text2)}
+.clear-search{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--text2)}
+.clear-search:hover{background:var(--hover-strong)}
+.top-actions{display:flex;align-items:center;gap:2px;flex:none}
+.top-btn{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r);color:#fff;position:relative}
+.top-btn:hover{background:var(--frame-hover)}
+.badge-dot{position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:#e3008c;border:2px solid var(--frame)}
+.me{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff;background:#8764b8;margin-left:6px}
+.me:hover{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.menu-btn{display:none}
+
+.main{display:grid;grid-template-columns:60px 220px minmax(300px,340px) 1fr;grid-template-rows:minmax(0,1fr);min-height:0}
+
+/* ---- Column 1: app rail (always dark) ---- */
+.rail{background:var(--frame);display:flex;flex-direction:column;align-items:center;padding:8px 0 12px;gap:4px}
+.rail-btn{width:44px;height:44px;border-radius:var(--r-lg);display:grid;place-items:center;color:rgba(255,255,255,.75);position:relative;transition:background-color .15s ease,color .15s ease}
+.rail-btn:hover{background:var(--frame-hover);color:#fff}
+.rail-btn.active{background:var(--accent);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.rail-btn svg{width:22px;height:22px}
+.rail .spacer{flex:1}
+.rail .me{margin:6px 0 0}
+
+/* ---- Column 2: folders ---- */
+.folders{background:var(--folders);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;padding:12px 8px}
+.new-mail{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;border-radius:999px;width:100%;flex:none;
+  background:var(--accent);color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 2px rgba(0,0,0,.12);transition:background-color .15s ease}
+.new-mail:hover{background:var(--accent-hover)} .new-mail:active{background:var(--accent-press)}
+.new-mail svg{width:18px;height:18px}
+.folder-search{margin:12px 0 4px;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:var(--r);flex:none;
+  background:var(--card);border:1px solid var(--border);color:var(--text2)}
+.folder-search:focus-within{border-color:var(--accent)}
+.folder-search input{border:0;outline:0;background:transparent;flex:1;min-width:0;font-size:13px}
+.folder-scroll{overflow-y:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
+.folder-group{font-size:12px;font-weight:600;color:var(--text2);padding:12px 8px 4px;display:flex;align-items:center;gap:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.folder-list{list-style:none;margin:0;padding:0}
+.folder{display:flex;align-items:center;gap:10px;height:34px;padding:0 8px 0 9px;margin:1px 0;border-radius:var(--r);cursor:pointer;
+  color:var(--text);border-left:3px solid transparent;user-select:none;transition:background-color .15s ease}
+.folder:hover{background:var(--hover)}
+.folder.active{background:var(--folder-sel);border-left-color:var(--accent);font-weight:600}
+.folder svg{width:18px;height:18px;color:var(--text2)}
+.folder.active svg{color:var(--accent)}
+.folder .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder.unread .name{font-weight:600}
+.count{min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center}
+.count.plain{background:none;color:var(--text2);font-size:12px;font-weight:600;padding:0 2px}
+.folder-sep{height:1px;background:var(--border);margin:8px 6px}
+.folder.more{color:var(--text2)}
+.folder.more svg{transition:transform .2s ease}
+.folder.more.open svg{transform:rotate(90deg)}
+
+/* ---- Column 3: message list ---- */
+.list{background:var(--list);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0;min-width:0}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px 4px 16px}
+.list-head h2{font-size:18px;font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sort-btn{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--text2);padding:4px 6px 4px 8px;border-radius:var(--r);flex:none}
+.sort-btn:hover{background:var(--hover);color:var(--text)}
+.tabs{display:flex;gap:2px;padding:0 10px;border-bottom:1px solid var(--border);flex:none}
+.tab{position:relative;padding:8px 8px 10px;font-size:13px;color:var(--text2);border-radius:var(--r) var(--r) 0 0}
+.tab:hover{color:var(--text);background:var(--hover)}
+.tab.active{color:var(--text);font-weight:600}
+.tab.active::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;border-radius:2px;background:var(--accent)}
+.rows{overflow-y:auto;flex:1;overscroll-behavior:contain;outline:0}
+.rows.enter{animation:fadeIn .2s ease}
+.group{font-size:12px;font-weight:600;color:var(--text2);padding:12px 16px 4px;display:flex;align-items:center;gap:6px}
+.row{position:relative;display:flex;gap:12px;padding:10px 12px 10px 22px;cursor:pointer;border-bottom:1px solid var(--divider);
+  transition:background-color .15s ease;user-select:none}
+.row.flagged{background:var(--flag-bg)}
+.row:hover{background:var(--row-hover)}
+.row.selected{background:var(--row-sel)}
+.row.selected::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.row.ctx-target{box-shadow:inset 0 0 0 1px var(--accent)}
+.dot{position:absolute;left:8px;top:16px;width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:0;transition:opacity .15s ease}
+.row.unread .dot{opacity:1}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;flex:none;letter-spacing:.2px}
+.avatar.lg{width:40px;height:40px;font-size:14px}
+.row-main{flex:1;min-width:0}
+.r1,.r2{display:flex;align-items:center;gap:8px;min-width:0}
+.r1{height:22px}
+.sender{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft-tag{color:var(--danger)}
+.time{font-size:12px;color:var(--text2);flex:none}
+.subject{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.unread .subject{font-weight:600;color:var(--link)}
+.row-icons{display:flex;align-items:center;gap:4px;color:var(--text2);flex:none}
+.row-icons svg{width:14px;height:14px}
+.preview{font-size:13px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.hover-actions{display:none;gap:2px;flex:none;margin-right:-4px}
+.row:hover .hover-actions,.row:focus-within .hover-actions{display:flex}
+.row:hover .time,.row:focus-within .time{display:none}
+.ha{width:24px;height:24px;border-radius:var(--r);display:grid;place-items:center;color:var(--text2)}
+.ha:hover{background:var(--hover-strong);color:var(--text)}
+.ha svg{width:16px;height:16px}
+.empty{padding:56px 24px;text-align:center;color:var(--text2)}
+.empty svg{width:40px;height:40px;color:var(--text3);margin-bottom:8px}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+
+/* ---- Column 4: reading pane ---- */
+.reader{background:var(--reader);overflow-y:auto;min-width:0;overscroll-behavior:contain}
+.reader-inner{max-width:980px;margin:0 auto;padding:20px 24px 48px}
+.reader-inner.enter{animation:fadeIn .2s ease}
+.back{display:none!important}
+.subject-h{font-size:20px;font-weight:600;margin:4px 0 16px;line-height:1.3;display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+.subject-h svg{margin-top:3px}
+.msg{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow2);padding:20px 24px 24px}
+.msg-head{display:flex;gap:12px;align-items:flex-start}
+.msg-who{flex:1;min-width:0}
+.msg-from{font-size:14px;overflow-wrap:anywhere} .msg-from b{font-weight:600} .msg-from span{color:var(--text2)}
+.msg-to{font-size:12px;color:var(--text2);margin-top:3px}
+.msg-side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.msg-date{font-size:12px;color:var(--text2)}
+.qa{width:32px;height:32px;border-radius:var(--r);display:grid;place-items:center;color:var(--text2)}
+.qa:hover{background:var(--hover);color:var(--text)}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r);font-size:13px;font-weight:500;
+  border:1px solid var(--border);background:var(--card);color:var(--text)}
+.btn:hover{background:var(--hover)} .btn:active{background:var(--hover-strong)}
+.btn svg{width:16px;height:16px}
+.btn.reply svg{color:var(--accent)}
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border-radius:var(--r);background:var(--warn-bg);color:var(--warn-fg);font-size:13px}
+.banner button{margin-left:auto;font-weight:600;text-decoration:underline}
+.msg-body{padding-top:18px}
+.attachments{margin-top:22px;padding-top:16px;border-top:1px solid var(--border)}
+.att-head{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px}
+.att-list{display:flex;flex-wrap:wrap;gap:8px}
+.att{display:flex;align-items:center;gap:10px;width:228px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);text-align:left}
+.att:hover{background:var(--hover)}
+.ficon{width:30px;height:36px;border-radius:3px;display:grid;place-items:end center;padding-bottom:4px;color:#fff;font-size:9px;font-weight:700;letter-spacing:.3px;background:var(--ft);flex:none;
+  clip-path:polygon(0 0,70% 0,100% 22%,100% 100%,0 100%)}
+.att-meta{min-width:0}
+.att-name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-size{font-size:12px;color:var(--text2)}
+.reader-empty{height:100%;display:grid;place-items:center;text-align:center;color:var(--text2);padding:24px}
+.reader-empty .art{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;background:var(--folder-sel);color:var(--accent)}
+.reader-empty .art svg{width:48px;height:48px;stroke-width:1.2}
+.reader-empty b{display:block;font-size:16px;color:var(--text);margin-bottom:4px}
+
+/* ---- Email HTML typography (reader + editor) ---- */
+.mailhtml{font-size:14px;line-height:1.55;color:var(--body);overflow-wrap:anywhere}
+.mailhtml p{margin:0 0 12px}
+.mailhtml ul,.mailhtml ol{margin:0 0 12px;padding-left:22px}
+.mailhtml li{margin:2px 0}
+.mailhtml a{color:var(--link)}
+.mailhtml hr{border:0;border-top:1px solid var(--border);margin:16px 0}
+.mailhtml code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:12.5px;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+.mailhtml .muted{color:var(--text2)} .mailhtml .small{font-size:12px}
+.mailhtml .card{border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;margin:0 0 14px;background:var(--subtle)}
+.mailhtml .who{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:13px}
+.mailhtml .mini-av{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:10px;font-weight:600;flex:none}
+.mailhtml .mention{color:var(--link);font-weight:600;background:var(--mention-bg);padding:0 3px;border-radius:3px}
+.mailhtml .cta{display:inline-block;padding:7px 16px;border-radius:var(--r);background:var(--accent);color:#fff!important;text-decoration:none;font-weight:600;font-size:13px}
+.mailhtml .pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff;background:#1a7f37;vertical-align:2px;margin-left:6px}
+.mailhtml .quoted{color:var(--text2)}
+.mailhtml .photos{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.mailhtml .ph{width:180px;height:120px;border-radius:6px;display:grid;place-items:end start;padding:8px;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.mailhtml .slack-line{display:flex;gap:10px;margin-bottom:10px}
+.mailhtml .slack-line:last-child{margin-bottom:0}
+
+/* ---- Menus (context / sort / more) ---- */
+.menu{position:fixed;z-index:70;width:180px;padding:4px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow16);
+  border:1px solid var(--divider);display:none}
+.menu.wide{width:220px}
+.menu.open{display:block;animation:pop .12s ease}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 10px;border-radius:var(--r);font-size:13px;text-align:left;white-space:nowrap}
+.menu button:hover,.menu button:focus{background:var(--hover);outline:0}
+.menu button span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.menu svg.i{width:16px;height:16px;color:var(--text2)}
+.menu .blank{width:16px;flex:none}
+.menu kbd{font-family:inherit;font-size:11px;color:var(--text3)}
+.menu .check{color:var(--accent)!important}
+.menu hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+.menu .danger,.menu .danger svg.i{color:var(--danger)}
+.menu .menu-label{padding:8px 10px 6px;font-size:12px;color:var(--text2)}
+
+/* ---- Compose ---- */
+.compose{position:fixed;z-index:40;width:560px;height:540px;min-width:360px;min-height:330px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);
+  background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow28);display:flex;flex-direction:column;overflow:hidden;resize:both;
+  border:1px solid var(--divider);animation:pop .15s ease}
+.compose.min{left:auto!important;top:auto!important;right:24px;bottom:0;width:300px!important;height:auto!important;min-height:0;min-width:0;resize:none;border-radius:var(--r-lg) var(--r-lg) 0 0}
+.compose.min .c-body{display:none}
+.compose.max{left:5vw!important;top:4vh!important;width:90vw!important;height:92vh!important;resize:none}
+.c-title{display:flex;align-items:center;gap:2px;height:40px;padding:0 6px 0 14px;background:var(--compose-title);font-weight:600;font-size:13px;cursor:move;user-select:none;flex:none;touch-action:none}
+.compose.min .c-title{cursor:pointer}
+.c-title span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-title button{width:28px;height:28px;border-radius:var(--r);display:grid;place-items:center;color:var(--text2)}
+.c-title button:hover{background:var(--hover-strong);color:var(--text)}
+.c-title button svg{width:16px;height:16px}
+.c-body{display:flex;flex-direction:column;flex:1;min-height:0}
+.c-field{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);padding:0 14px;min-height:40px;flex:none}
+.c-field label{font-size:13px;color:var(--text2);width:52px;flex:none}
+.c-field input{flex:1;min-width:0;border:0;outline:0;background:transparent;height:38px}
+.c-field.invalid{box-shadow:inset 0 -2px 0 var(--danger)}
+.c-subject input{font-weight:600}
+.cc-toggle{font-size:13px;color:var(--link);padding:4px 6px;border-radius:var(--r)}
+.cc-toggle:hover{background:var(--hover)}
+.c-editor{flex:1;overflow:auto;padding:14px;outline:0;min-height:60px}
+.c-editor:empty::before{content:attr(data-placeholder);color:var(--text3)}
+.c-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 4px 4px 8px;border-radius:var(--r);background:var(--hover);max-width:240px}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{width:20px;height:20px;border-radius:3px;display:grid;place-items:center}
+.chip button:hover{background:var(--hover-strong)}
+.chip svg{width:12px;height:12px}
+.c-foot{display:flex;align-items:center;gap:6px;padding:10px 12px;border-top:1px solid var(--border);flex:none}
+.send{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 18px;border-radius:var(--r-lg);color:#fff;font-weight:600;
+  background:linear-gradient(135deg,#2b9af3 0%,#0078d4 50%,#0058a8 100%);box-shadow:0 2px 6px rgba(0,120,212,.35);transition:filter .15s ease,transform .1s ease}
+.send:hover{filter:brightness(1.08)} .send:active{transform:translateY(1px)}
+.send svg{width:16px;height:16px}
+.c-tools{display:flex;align-items:center;gap:1px;position:relative;margin-left:6px}
+.tb{min-width:30px;height:30px;border-radius:var(--r);display:grid;place-items:center;font-size:15px;color:var(--text)}
+.tb:hover{background:var(--hover)}
+.tb.on{background:var(--folder-sel);color:var(--link)}
+.tb svg{width:17px;height:17px}
+.tb-sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.c-foot .spacer{flex:1}
+.emoji-pop{position:absolute;bottom:38px;left:0;display:grid;grid-template-columns:repeat(8,32px);gap:2px;padding:6px;background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow16);z-index:5;border:1px solid var(--divider)}
+.emoji-pop button{height:32px;border-radius:var(--r);font-size:18px}
+.emoji-pop button:hover{background:var(--hover)}
+
+/* ---- Toast, scrim, dialog ---- */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;z-index:80;pointer-events:none;
+  display:flex;align-items:center;gap:18px;padding:10px 14px;border-radius:var(--r-lg);background:#292929;color:#fff;font-size:13px;box-shadow:var(--shadow16);
+  transition:opacity .2s ease,transform .2s ease}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{color:#8cc8ff;font-weight:600}
+[data-theme="dark"] .toast{background:#f0f0f0;color:#242424}
+[data-theme="dark"] .toast button{color:#0f6cbd}
+.scrim{position:fixed;inset:48px 0 0;background:rgba(0,0,0,.35);z-index:25;opacity:0;pointer-events:none;transition:opacity .2s ease}
+.dialog{border:0;border-radius:var(--r-lg);padding:0;background:var(--card);color:var(--text);box-shadow:var(--shadow28);width:min(440px,calc(100vw - 32px))}
+.dialog::backdrop{background:rgba(0,0,0,.4)}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px 20px}
+.dlg-head h2{margin:0;font-size:18px;font-weight:600}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0;padding:8px 20px 4px;font-size:13px}
+.keys dt{white-space:nowrap} .keys dd{margin:0;color:var(--text2)}
+.dialog kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;font-family:inherit;font-size:12px;text-align:center;background:var(--subtle)}
+.dlg-note{padding:8px 20px 18px;font-size:12px;color:var(--text2);margin:0}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width:1100px){
+  .main{grid-template-columns:60px 200px minmax(280px,300px) 1fr}
+  .brand{width:260px}
+}
+@media (max-width:767px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .rail{display:none}
+  .menu-btn{display:grid}
+  .brand{width:auto;padding-left:0;gap:8px}
+  .brand-name,.hide-sm{display:none}
+  .top-search{flex:1;margin:0;min-width:0}
+  .folders{position:fixed;left:0;top:48px;bottom:0;width:280px;z-index:30;transform:translateX(-102%);transition:transform .2s ease;box-shadow:var(--shadow28)}
+  .app.drawer .folders{transform:none}
+  .app.drawer .scrim{opacity:1;pointer-events:auto}
+  .list,.reader{grid-column:1;grid-row:1}
+  .reader{display:none}
+  .app.reading .reader{display:block}
+  .app.reading .list{display:none}
+  .back{display:inline-flex!important;margin-bottom:12px}
+  .reader-inner{padding:12px 12px 40px}
+  .msg{padding:16px}
+  .msg-head{flex-wrap:wrap}
+  .att{width:100%}
+  .row .hover-actions{display:none!important}
+  .row .time{display:block!important}
+  .compose,.compose.max{left:0!important;top:0!important;width:100vw!important;height:100%!important;max-width:none;max-height:none;border-radius:0;resize:none;border:0}
+  .compose.min{width:100vw!important;height:auto!important;top:auto!important;bottom:0;right:0}
+  .c-foot{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ================= Top bar ================= -->
+  <header class="topbar">
+    <button class="top-btn menu-btn" id="menuBtn" aria-label="Show folders" data-icon="menu"></button>
+    <div class="brand">
+      <span class="logo" data-icon="mail"></span>
+      <span class="brand-name" id="brandName">Mail</span>
+    </div>
+    <label class="top-search" role="search">
+      <span data-icon="search"></span>
+      <input id="search" type="search" placeholder="Search" aria-label="Search mail by sender or subject" autocomplete="off">
+      <button type="button" class="clear-search" id="clearSearch" aria-label="Clear search" data-icon="x" hidden></button>
+    </label>
+    <div class="top-actions">
+      <button class="top-btn" id="themeBtn" aria-label="Switch to dark mode" title="Switch theme"></button>
+      <button class="top-btn hide-sm" id="helpBtn" aria-label="Keyboard shortcuts" title="Help & keyboard shortcuts" data-icon="help"></button>
+      <button class="top-btn hide-sm" id="settingsBtn" aria-label="Settings" title="Settings" data-icon="settings"></button>
+      <button class="top-btn hide-sm" id="bellBtn" aria-label="Notifications" title="Notifications"><span data-icon="bell"></span><span class="badge-dot" id="bellDot"></span></button>
+      <button class="me" id="meBtn" aria-label="Account" title="Jamie Doe">JD</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- ================= Column 1: rail ================= -->
+    <nav class="rail" aria-label="Apps">
+      <button class="rail-btn active" data-app="Mail" aria-label="Mail" aria-current="page" title="Mail" data-icon="mail"></button>
+      <button class="rail-btn" data-app="Calendar" aria-label="Calendar" title="Calendar" data-icon="calendar"></button>
+      <button class="rail-btn" data-app="People" aria-label="People" title="People" data-icon="people"></button>
+      <button class="rail-btn" data-app="To Do" aria-label="To Do" title="To Do" data-icon="todo"></button>
+      <button class="rail-btn" data-app="Files" aria-label="Files" title="Files" data-icon="files"></button>
+      <span class="spacer"></span>
+      <button class="rail-btn" id="railSettings" aria-label="Settings" title="Settings" data-icon="settings"></button>
+      <button class="me" id="railMe" aria-label="Account" title="Jamie Doe">JD</button>
+    </nav>
+
+    <!-- ================= Column 2: folders ================= -->
+    <aside class="folders" id="folders" aria-label="Folders">
+      <button class="new-mail" id="newMail" title="New mail (N)"><span data-icon="compose"></span>New mail</button>
+      <label class="folder-search"><span data-icon="search" data-cls="sm"></span><input id="folderFilter" placeholder="Search folders" aria-label="Search folders"></label>
+      <div class="folder-scroll"><ul class="folder-list" id="folderList" role="tree"></ul></div>
+    </aside>
+
+    <!-- ================= Column 3: list ================= -->
+    <section class="list" aria-label="Message list">
+      <div class="list-head">
+        <h2 id="folderTitle">Inbox</h2>
+        <button class="sort-btn" id="sortBtn" aria-haspopup="menu"><span id="sortLabel">Newest</span><span data-icon="chevDown" data-cls="sm"></span></button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab active" role="tab" data-filter="all">All</button>
+        <button class="tab" role="tab" data-filter="unread">Unread</button>
+        <button class="tab" role="tab" data-filter="flagged">Flagged</button>
+        <button class="tab" role="tab" data-filter="mentions">Mentions</button>
+      </div>
+      <div class="rows" id="rows" role="listbox" aria-label="Messages"></div>
+    </section>
+
+    <!-- ================= Column 4: reader ================= -->
+    <main class="reader" id="reader" aria-label="Reading pane"></main>
+  </div>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<!-- ================= Compose ================= -->
+<section class="compose" id="compose" role="dialog" aria-label="New message" hidden>
+  <div class="c-title" id="cTitle">
+    <span id="cTitleText">New Message</span>
+    <button type="button" data-c="min" title="Minimize" data-icon="minus"></button>
+    <button type="button" data-c="max" title="Maximize" data-icon="max"></button>
+    <button type="button" data-c="close" title="Close (saves a draft)" data-icon="x"></button>
+  </div>
+  <div class="c-body">
+    <div class="c-field" id="toRow"><label for="cTo">To</label><input id="cTo" autocomplete="off" spellcheck="false" placeholder="Name or email, separated by ;"><button type="button" class="cc-toggle" id="ccToggle">Cc</button></div>
+    <div class="c-field" id="ccRow" hidden><label for="cCc">Cc</label><input id="cCc" autocomplete="off" spellcheck="false"></div>
+    <div class="c-field c-subject"><label for="cSubject">Subject</label><input id="cSubject" placeholder="Add a subject"></div>
+    <div class="c-editor mailhtml" id="cEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message body" data-placeholder="Type your message"></div>
+    <div class="c-chips" id="cChips"></div>
+    <div class="c-foot">
+      <button type="button" class="send" id="cSend" title="Send (Ctrl+Enter)"><span data-icon="send"></span>Send</button>
+      <div class="c-tools" id="cTools">
+        <button type="button" class="tb" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" class="tb" data-cmd="italic" title="Italic (Ctrl+I)"><i style="font-family:Georgia,serif">I</i></button>
+        <button type="button" class="tb" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+        <span class="tb-sep"></span>
+        <button type="button" class="tb" data-cmd="insertUnorderedList" title="Bullets" data-icon="list"></button>
+        <button type="button" class="tb" data-cmd="link" title="Insert link" data-icon="link"></button>
+        <button type="button" class="tb" data-cmd="attach" title="Attach file" data-icon="clip"></button>
+        <button type="button" class="tb" data-cmd="emoji" title="Emoji" data-icon="smile"></button>
+        <div class="emoji-pop" id="emojiPop" hidden></div>
+      </div>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="cDiscard"><span data-icon="trash"></span>Discard</button>
+    </div>
+    <input type="file" id="cFile" multiple hidden>
+  </div>
+</section>
+
+<div class="menu" id="menu" role="menu"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog class="dialog" id="helpDlg" aria-labelledby="helpTitle">
+  <div class="dlg-head"><h2 id="helpTitle">Keyboard shortcuts</h2><button class="qa" id="helpClose" aria-label="Close" data-icon="x"></button></div>
+  <dl class="keys">
+    <dt><kbd>N</kbd> or <kbd>Ctrl</kbd>+<kbd>N</kbd></dt><dd>New message</dd>
+    <dt><kbd>R</kbd></dt><dd>Reply</dd>
+    <dt><kbd>Shift</kbd>+<kbd>R</kbd></dt><dd>Reply all</dd>
+    <dt><kbd>Shift</kbd>+<kbd>F</kbd></dt><dd>Forward</dd>
+    <dt><kbd>Delete</kbd></dt><dd>Delete selected message</dd>
+    <dt><kbd>E</kbd></dt><dd>Archive</dd>
+    <dt><kbd>Q</kbd> / <kbd>U</kbd></dt><dd>Mark as read / unread</dd>
+    <dt><kbd>Insert</kbd> or <kbd>F</kbd></dt><dd>Flag / clear flag</dd>
+    <dt><kbd>P</kbd></dt><dd>Pin / unpin</dd>
+    <dt><kbd>↑</kbd> <kbd>↓</kbd> or <kbd>K</kbd> <kbd>J</kbd></dt><dd>Previous / next message</dd>
+    <dt><kbd>/</kbd></dt><dd>Search</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Send (while composing)</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Close menu, compose or search</dd>
+  </dl>
+  <p class="dlg-note">Some browsers keep Ctrl+N for opening a new window. Press N on its own there.</p>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   Config
+   ============================================================ */
+const APP_NAME = 'Mail';
+const ME = { name: 'Jamie Doe', email: 'jamie.doe@contoso.com' };
+
+/* ============================================================
+   Icons (inline, Lucide-style strokes)
+   ============================================================ */
+const P = {
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  mailOpen:'<path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  people:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  todo:'<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  files:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  compose:'<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/>',
+  inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  draft:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h5"/>',
+  send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  trash:'<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  junk:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+  folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  reply:'<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+  replyAll:'<path d="m7 17-5-5 5-5"/><path d="m12 17-5-5 5-5"/><path d="M22 18v-2a4 4 0 0 0-4-4H7"/>',
+  forward:'<path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  clip:'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  smile:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  minus:'<path d="M5 12h14"/>',
+  max:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  chevDown:'<path d="m6 9 6 6 6-6"/>',
+  chevRight:'<path d="m9 18 6-6-6-6"/>',
+  back:'<path d="m12 19-7-7 7-7M19 12H5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+};
+const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${P[n] || ''}</svg>`;
+
+/* ============================================================
+   Helpers
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const isMobile = () => matchMedia('(max-width: 767px)').matches;
+
+const DAY = 864e5;
+const sod = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const dayDiff = d => Math.round((sod(new Date()) - sod(d)) / DAY);
+const minsAgo = m => new Date(Math.max(Date.now() - m * 60000, sod(new Date()).getTime()));
+const daysAgo = (n, h, m) => { const d = sod(new Date()); d.setDate(d.getDate() - n); d.setHours(h, m, 0, 0); return d; };
+
+// "time" for today, "day" for this week, "date" for older
+function shortTime(d) {
+  const n = dayDiff(d);
+  if (n <= 0) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (n < 7) return d.toLocaleDateString([], { weekday: 'short' });
+  if (d.getFullYear() === new Date().getFullYear()) return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString();
+}
+const longTime = d => d.toLocaleString([], { weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function groupOf(d) {
+  const n = dayDiff(d);
+  if (n <= 0) return 'Today';
+  if (n === 1) return 'Yesterday';
+  if (n < 7) return 'Last 7 days';
+  return 'Older';
+}
+
+const COLORS = ['#038387', '#8764b8', '#d13438', '#ca5010', '#0078d4', '#498205', '#c239b3', '#4f6bed', '#986f0b', '#005b70'];
+function colorFor(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; }
+function initials(name) {
+  const p = String(name).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return '?';
+  return ((p[0][0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+}
+const avatarHtml = (p, color, size = '') =>
+  `<span class="avatar ${size}" style="--c:${color || colorFor(p.email || p.name)}" aria-hidden="true">${esc(initials(p.name))}</span>`;
+
+function hl(text, q) {
+  text = String(text ?? '');
+  if (!q) return esc(text);
+  const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig');
+  let out = '', last = 0;
+  text.replace(re, (m, i) => { out += esc(text.slice(last, i)) + '<mark>' + esc(m) + '</mark>'; last = i + m.length; return m; });
+  return out + esc(text.slice(last));
+}
+function textOf(html) {
+  const t = document.createElement('template');
+  t.innerHTML = String(html).replace(/<\/(p|div|li|h\d)>|<br\s*\/?>/gi, ' $&');
+  $$('.quoted, .mini-av', t.content).forEach(n => n.remove());
+  return t.content.textContent.replace(/\s+/g, ' ').trim();
+}
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return Math.round(b / 1024) + ' KB';
+  return (b / 1024 / 1024).toFixed(1) + ' MB';
+}
+const FILE_TYPES = {
+  docx: ['DOC', '#185abd'], doc: ['DOC', '#185abd'], xlsx: ['XLS', '#107c41'], csv: ['CSV', '#107c41'],
+  pptx: ['PPT', '#c43e1c'], pdf: ['PDF', '#d13438'], jpg: ['JPG', '#8764b8'], jpeg: ['JPG', '#8764b8'],
+  png: ['PNG', '#8764b8'], zip: ['ZIP', '#7a7574'], txt: ['TXT', '#605e5c'],
+};
+const fileType = name => FILE_TYPES[(name.split('.').pop() || '').toLowerCase()] || ['FILE', '#605e5c'];
+const fmtAddr = p => (p.email ? `${p.name} <${p.email}>` : p.name);
+
+/* ============================================================
+   Sample data
+   ============================================================ */
+const PEOPLE = {
+  priya:  { name: 'Priya Raman',    email: 'priya.raman@contoso.com' },
+  daniel: { name: 'Daniel Okafor',  email: 'daniel.okafor@contoso.com' },
+  emma:   { name: 'Emma Lindqvist', email: 'emma.lindqvist@contoso.com' },
+  marcus: { name: 'Marcus Chen',    email: 'marcus.chen@contoso.com' },
+  sofia:  { name: 'Sofia Alvarez',  email: 'sofia.alvarez@contoso.com' },
+  aisha:  { name: 'Aisha Bello',    email: 'aisha.bello@contoso.com' },
+  jordan: { name: 'Jordan Patel',   email: 'jordan.patel@contoso.com' },
+  rachel: { name: 'Rachel Kim',     email: 'rachel.kim@contoso.com' },
+  lena:   { name: 'Lena Kowalski',  email: 'lena.kowalski@contoso.com' },
+};
+const GROUPS = {
+  eng:   { name: 'Engineering',   email: 'eng-all@contoso.com' },
+  all:   { name: 'All Staff',     email: 'all@contoso.com' },
+  atlas: { name: 'Project Atlas', email: 'atlas-team@contoso.com' },
+};
+const SVC = {
+  teams:  { name: 'Microsoft Teams', email: 'noreply@teams.example.com' },
+  github: { name: 'GitHub',          email: 'notifications@github.example.com' },
+  slack:  { name: 'Slack',           email: 'notification@slack.example.com' },
+  people: { name: 'People Ops',      email: 'peopleops@contoso.com' },
+  it:     { name: 'IT Service Desk', email: 'servicedesk@contoso.com' },
+  fin:    { name: 'Finance',         email: 'finance@contoso.com' },
+  fac:    { name: 'Facilities',      email: 'facilities@contoso.com' },
+  digest: { name: 'Contoso Weekly',  email: 'digest@contoso.com' },
+  spam:   { name: 'Rewards Center',  email: 'rewards@prize-center.example' },
+};
+const CONTACTS = [ME, ...Object.values(PEOPLE), ...Object.values(GROUPS)];
+const mini = (p, color) => `<span class="mini-av" style="background:${color || colorFor(p.email)}">${initials(p.name)}</span>`;
+
+let seq = 0;
+const att = (name, size) => ({ name, size });
+function E(o) {
+  const e = { id: 'm' + (++seq), unread: false, flagged: false, pinned: false, mention: false, attachments: [], cc: [], to: [ME], from: ME, avatarColor: null, ...o };
+  e.preview = textOf(e.body).slice(0, 180);
+  return e;
+}
+
+let emails = [
+  /* ---------- Inbox (12, 5 unread) ---------- */
+  E({ folder: 'inbox', from: SVC.teams, avatarColor: '#4b53bc', unread: true, mention: true, date: minsAgo(24),
+    subject: 'Priya Raman mentioned you in Project Atlas › Design reviews',
+    body: `<p class="muted">Priya Raman mentioned you in a channel message.</p>
+      <div class="card">
+        <div class="who">${mini(PEOPLE.priya)}<b>Priya Raman</b><span class="muted">· Project Atlas › Design reviews</span></div>
+        <p style="margin:0"><span class="mention">@Jamie Doe</span> can you take a look at the updated onboarding flow before Thursday's review? I pinned the prototype in the channel tab. The main change is the step indicator on mobile.</p>
+      </div>
+      <p><a href="#" class="cta">Reply in Teams</a></p>
+      <p class="muted small">You're receiving this because you were mentioned. Change notification settings in Teams.</p>` }),
+
+  E({ folder: 'inbox', from: SVC.github, avatarColor: '#24292f', unread: true, flagged: true, date: minsAgo(72),
+    subject: '[contoso/web-portal] Review requested: Add SSO login flow (#482)',
+    body: `<p><b>@lena-k</b> requested your review on <a href="#">contoso/web-portal#482</a>.</p>
+      <div class="card">
+        <p><b>Add SSO login flow</b><span class="pill">Open</span></p>
+        <p class="muted">lena-k wants to merge 7 commits into <code>main</code> from <code>feature/sso-login</code></p>
+        <ul><li>Adds the OIDC redirect handler and session middleware</li><li>Feature flag <code>sso.enabled</code> (off by default)</li><li>Unit tests for token-refresh edge cases</li></ul>
+        <p class="muted" style="margin:0">+412 −58 · 14 files changed</p>
+      </div>
+      <p><a href="#" class="cta">View pull request</a></p>
+      <p class="muted small">You are receiving this because your review was requested.</p>` }),
+
+  E({ folder: 'inbox', from: PEOPLE.daniel, cc: [PEOPLE.priya], unread: true, date: minsAgo(185),
+    subject: 'Q4 budget review – slides attached',
+    attachments: [att('Q4 Budget Review.pptx', '2.4 MB'), att('Forecast-FY27.xlsx', '384 KB')],
+    body: `<p>Hi Jamie,</p>
+      <p>Attached are the slides for Thursday's Q4 budget review along with the updated FY27 forecast. A few things I'd like your input on before we circulate more widely:</p>
+      <ol><li>Headcount assumptions for the platform team (slide 6)</li><li>Whether we move the vendor consolidation savings into Q1</li><li>Travel budget: finance flagged it as 18% over plan</li></ol>
+      <p>Could you send comments by end of day Wednesday? Happy to jump on a quick call if that's easier.</p>
+      <p>Thanks,<br>Daniel</p>` }),
+
+  E({ folder: 'inbox', from: SVC.slack, avatarColor: '#4a154b', date: minsAgo(300),
+    subject: 'New messages in #release-train',
+    body: `<p class="muted">You have 3 new messages in <b>#release-train</b> in the Contoso workspace.</p>
+      <div class="card">
+        <div class="slack-line">${mini(PEOPLE.marcus)}<div><b>Marcus Chen</b> <span class="muted small">10:14 AM</span><br>Release 4.12 branch is cut. Please merge only blockers from now on.</div></div>
+        <div class="slack-line">${mini(PEOPLE.lena)}<div><b>Lena Kowalski</b> <span class="muted small">10:31 AM</span><br>Hotfix for the CSV export is in and needs one more approval.</div></div>
+        <div class="slack-line">${mini({ name: 'Release Bot', email: 'bot' }, '#498205')}<div><b>Release Bot</b> <span class="muted small">10:52 AM</span><br>✅ Staging deploy succeeded (build 4.12.0-rc2)</div></div>
+      </div>
+      <p><a href="#" class="cta">Open Slack</a></p>` }),
+
+  E({ folder: 'inbox', from: PEOPLE.emma, to: [GROUPS.eng], unread: true, date: daysAgo(1, 11, 5),
+    subject: 'Lunch & learn: Accessibility in practice',
+    body: `<p>Hi everyone,</p>
+      <p>Next Tuesday at 12:00 we're hosting a lunch &amp; learn on <b>accessibility in practice</b>: keyboard navigation, focus management, and how to test with a screen reader in under ten minutes.</p>
+      <p>Lunch is provided. Please <a href="#">RSVP here</a> by Friday so we can order enough food, and bring a laptop if you'd like to follow along.</p>
+      <p>Emma</p>` }),
+
+  E({ folder: 'inbox', from: PEOPLE.marcus, flagged: true, date: daysAgo(1, 16, 40),
+    subject: 'RE: Vendor contract redlines',
+    attachments: [att('Contract_v3_redlined.docx', '156 KB')],
+    body: `<p>Jamie,</p>
+      <p>Legal came back with redlines on sections 4.2 (liability cap) and 7.1 (termination notice). The rest is fine. Their main ask is moving the notice period from 30 to 60 days. I think we can accept that if they agree to the SLA credits in 5.3.</p>
+      <p>Can you review the attached version and let me know if you're OK to sign off?</p>
+      <p>Marcus</p>
+      <div class="quoted"><hr><p class="small"><b>From:</b> Jamie Doe<br><b>Subject:</b> Vendor contract redlines</p><p>Marcus, any update from legal on the contract?</p></div>` }),
+
+  E({ folder: 'inbox', from: SVC.people, to: [GROUPS.all], unread: true, date: daysAgo(2, 9, 0),
+    subject: 'Reminder: Open enrollment closes Friday',
+    body: `<p>Hello,</p>
+      <p>A friendly reminder that benefits open enrollment for 2027 closes this <b>Friday at 5:00 PM</b>. If you don't make any changes, your current elections roll over, except flexible spending accounts, which need to be re-elected every year.</p>
+      <p>Questions? Join drop-in office hours on Thursday from 2 to 4 PM in the Atrium, or reply to this email.</p>
+      <p>People Operations</p>` }),
+
+  E({ folder: 'inbox', from: PEOPLE.sofia, to: [GROUPS.atlas], date: daysAgo(3, 18, 22),
+    subject: 'Photos from the offsite 📸',
+    attachments: [att('offsite-hike.jpg', '3.1 MB'), att('team-dinner.jpg', '2.7 MB')],
+    body: `<p>Hi all,</p><p>Thanks for a great two days! Here are a couple of favourites. The full album is in the team folder.</p>
+      <div class="photos"><div class="ph" style="background:linear-gradient(135deg,#5b9bd5,#2e7d32)">Ridge trail</div><div class="ph" style="background:linear-gradient(135deg,#f4a261,#9c3d54)">Team dinner</div></div>
+      <p>Sofia</p>` }),
+
+  E({ folder: 'inbox', from: SVC.it, to: [GROUPS.all], date: daysAgo(4, 8, 30),
+    subject: 'Planned maintenance: VPN unavailable Saturday 22:00–02:00',
+    body: `<p>Hello,</p><p>We'll be upgrading the VPN gateways this <b>Saturday from 22:00 to 02:00</b>. Remote access will be unavailable during that window. Office network and cloud apps are not affected.</p><p>No action is needed on your part.</p><p>IT Service Desk</p>` }),
+
+  E({ folder: 'inbox', from: SVC.teams, avatarColor: '#4b53bc', date: daysAgo(5, 15, 3),
+    subject: 'You missed a call from Daniel Okafor',
+    body: `<div class="card"><div class="who">${mini(PEOPLE.daniel)}<b>Daniel Okafor</b><span class="muted">tried to reach you</span></div><p class="muted" style="margin:0">Missed call · 2 minutes</p></div><p><a href="#" class="cta">Call back</a></p>` }),
+
+  E({ folder: 'inbox', from: PEOPLE.aisha, pinned: true, date: daysAgo(12, 10, 0),
+    subject: 'Your onboarding checklist',
+    attachments: [att('Onboarding-Checklist.pdf', '212 KB')],
+    body: `<p>Welcome aboard, Jamie!</p><p>I've attached your onboarding checklist. The most important items for the first two weeks:</p>
+      <ul><li>Complete security awareness training</li><li>Set up your development environment (see the wiki)</li><li>Schedule 1:1s with your project leads</li></ul>
+      <p>Pin this message so it's easy to find. Shout if anything is unclear!</p><p>Aisha</p>` }),
+
+  E({ folder: 'inbox', from: PEOPLE.jordan, to: [GROUPS.atlas], mention: true, date: daysAgo(21, 14, 15),
+    subject: 'Notes from the Project Atlas kickoff',
+    body: `<p>Hi team,</p><p>Notes from today's kickoff:</p>
+      <ul><li>Goal: ship the self-service portal beta by end of Q1</li><li><span class="mention">@Jamie Doe</span> will own the analytics workstream</li><li>Weekly sync moves to Tuesdays at 10:00</li></ul>
+      <p>Let me know if I missed anything.</p><p>Jordan</p>` }),
+
+  /* ---------- Drafts (2) ---------- */
+  E({ folder: 'drafts', from: ME, to: [PEOPLE.daniel], date: minsAgo(40),
+    subject: 'RE: Q4 budget review – slides attached',
+    body: `<p>Hi Daniel,</p><p>Thanks for pulling these together. A couple of quick thoughts on slide 6…</p>` }),
+  E({ folder: 'drafts', from: ME, to: [PEOPLE.rachel], date: daysAgo(2, 17, 10),
+    subject: 'Conference travel request – DevSummit 2027',
+    body: `<p>Hi Rachel,</p><p>I'd like to attend DevSummit 2027 in April. Estimated cost is…</p>` }),
+
+  /* ---------- Sent ---------- */
+  E({ folder: 'sent', from: ME, to: [PEOPLE.priya], date: daysAgo(1, 13, 0),
+    subject: 'RE: Onboarding flow feedback',
+    body: `<p>Hi Priya,</p><p>Looks great overall. I left a few comments on the empty states and the error copy on step 3.</p><p>Jamie</p>` }),
+  E({ folder: 'sent', from: ME, to: [PEOPLE.marcus], date: daysAgo(3, 9, 12),
+    subject: 'Vendor contract redlines',
+    body: `<p>Marcus, any update from legal on the contract?</p>` }),
+  E({ folder: 'sent', from: ME, to: [GROUPS.atlas], date: daysAgo(4, 16, 30),
+    subject: 'Weekly status – Week 48',
+    body: `<p>Hi all,</p><p><b>Done:</b> analytics event schema, dashboard v1.<br><b>Next:</b> funnel reports, data retention review.<br><b>Risks:</b> none this week.</p><p>Jamie</p>` }),
+
+  /* ---------- Deleted ---------- */
+  E({ folder: 'deleted', from: SVC.digest, date: daysAgo(6, 7, 0), subject: 'Your weekly digest',
+    body: `<p>This week at Contoso: new parking policy, the Q4 town hall recording, and five new team members.</p>` }),
+  E({ folder: 'deleted', from: SVC.fac, date: daysAgo(9, 12, 45), subject: 'Parking garage closed Monday',
+    body: `<p>The parking garage will be closed on Monday for resurfacing. Please use the overflow lot on 5th Street.</p>` }),
+
+  /* ---------- Junk (1) ---------- */
+  E({ folder: 'junk', from: SVC.spam, unread: true, date: daysAgo(1, 3, 12),
+    subject: 'Congratulations!!! You have been selected',
+    body: `<p>Dear valued customer,</p><p>You have been selected to receive an exclusive reward. Claim within 24 hours!!!</p>` }),
+
+  /* ---------- Archive ---------- */
+  E({ folder: 'archive', from: SVC.fin, date: daysAgo(30, 11, 20), subject: 'Expense report approved',
+    body: `<p>Your expense report <b>EXP-20931</b> for $412.18 has been approved and will be reimbursed in the next pay cycle.</p>` }),
+];
+
+const FOLDERS = [
+  { id: 'inbox',   name: 'Inbox',         icon: 'inbox' },
+  { id: 'drafts',  name: 'Drafts',        icon: 'draft' },
+  { id: 'sent',    name: 'Sent Items',    icon: 'send' },
+  { id: 'deleted', name: 'Deleted Items', icon: 'trash' },
+  { id: 'junk',    name: 'Junk Email',    icon: 'junk' },
+  { id: 'archive', name: 'Archive',       icon: 'archive' },
+];
+const MORE_FOLDERS = [
+  { id: 'history', name: 'Conversation History', icon: 'folder' },
+  { id: 'notes',   name: 'Notes',                icon: 'folder' },
+  { id: 'outbox',  name: 'Outbox',               icon: 'folder' },
+  { id: 'rss',     name: 'RSS Feeds',            icon: 'folder' },
+];
+const folderById = id => [...FOLDERS, ...MORE_FOLDERS].find(f => f.id === id);
+
+/* ============================================================
+   State
+   ============================================================ */
+const state = { folder: 'inbox', filter: 'all', sort: 'newest', q: '', selectedId: null, moreOpen: false, visibleIds: [], lastReaderId: undefined };
+const byId = id => emails.find(e => e.id === id);
+const isOutgoing = e => e.folder === 'sent' || e.folder === 'drafts';
+const who = e => (isOutgoing(e) ? (e.to.map(t => t.name).join('; ') || '(No recipients)') : e.from.name);
+
+const app = $('#app'), rowsEl = $('#rows'), readerEl = $('#reader'), menu = $('#menu');
+
+/* ============================================================
+   Rendering
+   ============================================================ */
+function renderFolders() {
+  const q = $('#folderFilter').value.trim().toLowerCase();
+  const item = f => {
+    if (q && !f.name.toLowerCase().includes(q)) return '';
+    const list = emails.filter(e => e.folder === f.id);
+    const n = f.id === 'drafts' ? list.length : list.filter(e => e.unread).length;
+    const badge = !n ? '' : f.id === 'inbox' ? `<span class="count">${n}</span>` : `<span class="count plain">${n}</span>`;
+    const label = `${f.name}${n ? `, ${n} ${f.id === 'drafts' ? 'items' : 'unread'}` : ''}`;
+    return `<li class="folder ${state.folder === f.id ? 'active' : ''} ${n && f.id !== 'drafts' ? 'unread' : ''}" data-folder="${f.id}"
+      role="treeitem" tabindex="0" aria-selected="${state.folder === f.id}" aria-label="${esc(label)}">${ic(f.icon)}<span class="name">${esc(f.name)}</span>${badge}</li>`;
+  };
+  const showMore = state.moreOpen || q;
+  $('#folderList').innerHTML =
+    `<li class="folder-group" role="none">${esc(ME.email)}</li>` +
+    FOLDERS.map(item).join('') +
+    `<li class="folder-sep" role="none"></li>` +
+    (q ? '' : `<li class="folder more ${state.moreOpen ? 'open' : ''}" data-more role="treeitem" tabindex="0" aria-expanded="${state.moreOpen}">${ic('chevRight')}<span class="name">${state.moreOpen ? 'Less' : 'More'}</span></li>`) +
+    (showMore ? MORE_FOLDERS.map(item).join('') : '');
+
+  const inboxUnread = emails.filter(e => e.folder === 'inbox' && e.unread).length;
+  document.title = `${folderById(state.folder).name}${inboxUnread ? ` (${inboxUnread})` : ''} – ${APP_NAME}`;
+}
+
+function visible() {
+  const q = state.q.trim().toLowerCase();
+  let list = emails.filter(e => e.folder === state.folder);
+  if (q) list = list.filter(e => [e.from.name, e.from.email, e.subject, ...e.to.map(t => t.name)].join(' ').toLowerCase().includes(q));
+  if (state.filter === 'unread') list = list.filter(e => e.unread || e.id === state.selectedId);
+  if (state.filter === 'flagged') list = list.filter(e => e.flagged);
+  if (state.filter === 'mentions') list = list.filter(e => e.mention);
+  const cmp = state.sort === 'oldest' ? (a, b) => a.date - b.date
+    : state.sort === 'sender' ? (a, b) => who(a).localeCompare(who(b)) || b.date - a.date
+    : (a, b) => b.date - a.date;
+  return list.sort((a, b) => (b.pinned - a.pinned) || cmp(a, b));
+}
+
+function rowHtml(e) {
+  const q = state.q.trim();
+  const sel = e.id === state.selectedId;
+  const av = isOutgoing(e) ? (e.to[0] || ME) : e.from;
+  const cls = ['row', e.unread && 'unread', e.flagged && 'flagged', sel && 'selected'].filter(Boolean).join(' ');
+  const label = `${e.unread ? 'Unread, ' : ''}${who(e)}, ${e.subject}, ${shortTime(e.date)}${e.flagged ? ', flagged' : ''}${e.pinned ? ', pinned' : ''}`;
+  return `<div class="${cls}" data-id="${e.id}" role="option" aria-selected="${sel}" aria-label="${esc(label)}" tabindex="-1">
+    <span class="dot"></span>
+    ${avatarHtml(av, isOutgoing(e) ? null : e.avatarColor)}
+    <div class="row-main">
+      <div class="r1">
+        <span class="sender">${e.folder === 'drafts' ? '<span class="draft-tag">[Draft]</span> ' : ''}${hl(who(e), q)}</span>
+        <span class="time">${shortTime(e.date)}</span>
+        <span class="hover-actions">
+          <button class="ha" data-act="delete" title="Delete" aria-label="Delete">${ic('trash')}</button>
+          <button class="ha" data-act="toggleRead" title="${e.unread ? 'Mark as read' : 'Mark as unread'}" aria-label="${e.unread ? 'Mark as read' : 'Mark as unread'}">${ic(e.unread ? 'mailOpen' : 'mail')}</button>
+          <button class="ha" data-act="flag" title="${e.flagged ? 'Clear flag' : 'Flag this message'}" aria-label="${e.flagged ? 'Clear flag' : 'Flag'}">${ic('flag', e.flagged ? 'flag-on' : '')}</button>
+          <button class="ha" data-act="pin" title="${e.pinned ? 'Unpin' : 'Pin'}" aria-label="${e.pinned ? 'Unpin' : 'Pin'}">${ic('pin', e.pinned ? 'pin-on' : '')}</button>
+        </span>
+      </div>
+      <div class="r2">
+        <span class="subject">${hl(e.subject || '(No subject)', q)}</span>
+        <span class="row-icons">${e.mention ? ic('at') : ''}${e.attachments.length ? ic('clip') : ''}${e.pinned ? ic('pin') : ''}${e.flagged ? ic('flag', 'flag-on') : ''}</span>
+      </div>
+      <div class="preview">${esc(e.preview) || '&nbsp;'}</div>
+    </div>
+  </div>`;
+}
+
+function emptyListHtml() {
+  const f = folderById(state.folder).name;
+  let title = `Nothing in ${f}`, sub = 'Looks empty over here.';
+  if (state.q.trim()) { title = 'No results'; sub = `Nothing in ${f} matches “${esc(state.q.trim())}”.`; }
+  else if (state.filter === 'unread') { title = 'All caught up'; sub = `No unread messages in ${f}.`; }
+  else if (state.filter === 'flagged') { title = 'No flagged messages'; sub = 'Flag a message to keep track of it.'; }
+  else if (state.filter === 'mentions') { title = 'No mentions'; sub = 'Messages that @mention you show up here.'; }
+  return `<div class="empty">${ic(state.q ? 'search' : 'inbox')}<b>${title}</b>${sub}</div>`;
+}
+
+function renderList(animate = false) {
+  const list = visible();
+  state.visibleIds = list.map(e => e.id);
+  $('#folderTitle').textContent = folderById(state.folder).name;
+  $$('.tab').forEach(t => { const on = t.dataset.filter === state.filter; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
+  $('#sortLabel').textContent = { newest: 'Newest', oldest: 'Oldest', sender: 'From' }[state.sort];
+
+  if (!list.length) rowsEl.innerHTML = emptyListHtml();
+  else {
+    let html = '', last = null;
+    for (const e of list) {
+      const g = e.pinned ? 'Pinned' : state.sort === 'sender' ? null : groupOf(e.date);
+      if (g && g !== last) { html += `<div class="group" role="presentation">${g === 'Pinned' ? ic('pin', 'xs') : ''}${g}</div>`; last = g; }
+      html += rowHtml(e);
+    }
+    rowsEl.innerHTML = html;
+  }
+  // roving tabindex: selected row, else first row
+  const tabRow = rowsEl.querySelector('.row.selected') || rowsEl.querySelector('.row');
+  if (tabRow) tabRow.tabIndex = 0;
+  if (animate) { rowsEl.classList.remove('enter'); void rowsEl.offsetWidth; rowsEl.classList.add('enter'); }
+}
+
+function renderReader() {
+  const e = byId(state.selectedId);
+  if (!e || e.folder !== state.folder) {
+    state.lastReaderId = null;
+    readerEl.innerHTML = `<div class="reader-empty"><div><div class="art">${ic('mail')}</div><b>Select an item to read</b>Nothing is selected</div></div>`;
+    return;
+  }
+  const isNew = state.lastReaderId !== e.id;
+  state.lastReaderId = e.id;
+  const name = p => (p.email === ME.email ? 'You' : p.name);
+  const toLine = e.to.map(name).join('; ') || '(No recipients)';
+  const ccLine = e.cc.length ? e.cc.map(name).join('; ') : '';
+  const atts = e.attachments.map(a => {
+    const [label, color] = fileType(a.name);
+    return `<button class="att" data-att="${esc(a.name)}" title="${esc(a.name)}"><span class="ficon" style="--ft:${color}">${label}</span>
+      <span class="att-meta"><div class="att-name">${esc(a.name)}</div><div class="att-size">${esc(a.size)}</div></span></button>`;
+  }).join('');
+
+  readerEl.innerHTML = `<div class="reader-inner ${isNew ? 'enter' : ''}">
+    <button class="btn back" data-act="back">${ic('back')}Back</button>
+    <h1 class="subject-h">${e.flagged ? ic('flag', 'flag-on') : ''}<span>${esc(e.subject || '(No subject)')}</span></h1>
+    <article class="msg">
+      <header class="msg-head">
+        ${avatarHtml(e.from, e.avatarColor, 'lg')}
+        <div class="msg-who">
+          <div class="msg-from"><b>${esc(e.from.name)}</b> <span>&lt;${esc(e.from.email)}&gt;</span></div>
+          <div class="msg-to">To: ${esc(toLine)}</div>
+          ${ccLine ? `<div class="msg-to">Cc: ${esc(ccLine)}</div>` : ''}
+        </div>
+        <div class="msg-side">
+          <div style="display:flex">
+            <button class="qa" data-act="flag" title="${e.flagged ? 'Clear flag' : 'Flag'}" aria-label="${e.flagged ? 'Clear flag' : 'Flag'}">${ic('flag', e.flagged ? 'flag-on' : '')}</button>
+            <button class="qa" data-act="delete" title="Delete" aria-label="Delete">${ic('trash')}</button>
+          </div>
+          <time class="msg-date" datetime="${e.date.toISOString()}">${esc(longTime(e.date))}</time>
+        </div>
+      </header>
+      <div class="actions">
+        <button class="btn reply" data-act="reply">${ic('reply')}Reply</button>
+        <button class="btn reply" data-act="replyAll">${ic('replyAll')}Reply all</button>
+        <button class="btn reply" data-act="forward">${ic('forward')}Forward</button>
+        <button class="btn" data-act="more" aria-haspopup="menu">${ic('more')}More</button>
+      </div>
+      ${e.folder === 'junk' ? `<div class="banner">${ic('junk', 'sm')}<span>This message was identified as junk. Links have been disabled.</span><button data-act="notJunk">It's not junk</button></div>` : ''}
+      <div class="msg-body mailhtml">${e.body}</div>
+      ${e.attachments.length ? `<div class="attachments"><div class="att-head">${ic('clip', 'xs')} ${e.attachments.length} attachment${e.attachments.length > 1 ? 's' : ''}</div><div class="att-list">${atts}</div></div>` : ''}
+    </article>
+  </div>`;
+  if (isNew) readerEl.scrollTop = 0;
+}
+
+function renderAll(opts = {}) { renderFolders(); renderList(opts.animate); renderReader(); }
+
+/* ============================================================
+   Actions
+   ============================================================ */
+function select(id, { focus = false } = {}) {
+  const e = byId(id);
+  if (!e) return;
+  if (e.folder === 'drafts') { openDraft(e); return; }
+  state.selectedId = id;
+  e.unread = false;
+  app.classList.add('reading');
+  renderAll();
+  if (focus) focusSelectedRow();
+}
+function focusSelectedRow() {
+  const row = rowsEl.querySelector('.row.selected');
+  if (row) { row.focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' }); }
+}
+function step(delta) {
+  const ids = state.visibleIds;
+  if (!ids.length) return;
+  let i = ids.indexOf(state.selectedId);
+  i = i < 0 ? (delta > 0 ? 0 : ids.length - 1) : clamp(i + delta, 0, ids.length - 1);
+  select(ids[i], { focus: true });
+}
+
+function setFolder(id) {
+  state.folder = id;
+  state.selectedId = null;
+  state.filter = 'all';
+  app.classList.remove('reading', 'drawer');
+  rowsEl.scrollTop = 0;
+  renderAll({ animate: true });
+}
+
+function act(a, id, anchor) {
+  const e = byId(id);
+  if (!e) return;
+  switch (a) {
+    case 'reply': case 'replyAll': case 'forward': openReply(e, a); return;
+    case 'toggleRead': e.unread = !e.unread; break;
+    case 'markRead': e.unread = false; break;
+    case 'markUnread': e.unread = true; break;
+    case 'flag': e.flagged = !e.flagged; toast(e.flagged ? 'Flagged' : 'Flag cleared'); break;
+    case 'pin': e.pinned = !e.pinned; toast(e.pinned ? 'Pinned to the top' : 'Unpinned'); break;
+    case 'delete': moveMsg(e, 'deleted'); return;
+    case 'archive': moveMsg(e, 'archive'); return;
+    case 'notJunk': moveMsg(e, 'inbox'); return;
+    case 'more': {
+      const r = anchor.getBoundingClientRect();
+      openMenu(msgItems(e), r.left, r.bottom + 4, x => act(x, id));
+      return;
+    }
+  }
+  renderAll();
+}
+
+function moveMsg(e, target) {
+  const from = e.folder;
+  const ids = state.visibleIds, idx = ids.indexOf(e.id);
+  if (from === target && target !== 'deleted') return;
+  if (from === 'deleted' && target === 'deleted') {
+    emails = emails.filter(x => x !== e);
+    toast('Permanently deleted');
+  } else {
+    e.folder = target;
+    const msg = { deleted: 'Moved to Deleted Items', archive: 'Archived', inbox: 'Moved to Inbox' }[target];
+    toast(msg, () => { e.folder = from; renderAll(); });
+  }
+  if (state.selectedId === e.id) {
+    const next = ids[idx + 1] || ids[idx - 1];
+    if (next && next !== e.id && !isMobile()) { state.selectedId = next; const n = byId(next); if (n) n.unread = false; }
+    else { state.selectedId = null; app.classList.remove('reading'); }
+  }
+  renderAll();
+  if (state.selectedId) focusSelectedRow();
+}
+
+const msgItems = e => [
+  { act: 'reply', icon: 'reply', label: 'Reply', kbd: 'R' },
+  { act: 'replyAll', icon: 'replyAll', label: 'Reply all', kbd: '⇧R' },
+  { act: 'forward', icon: 'forward', label: 'Forward', kbd: '⇧F' },
+  '-',
+  e.unread ? { act: 'markRead', icon: 'mailOpen', label: 'Mark as read', kbd: 'Q' }
+           : { act: 'markUnread', icon: 'mail', label: 'Mark as unread', kbd: 'U' },
+  { act: 'flag', icon: 'flag', label: e.flagged ? 'Clear flag' : 'Flag', kbd: 'Ins' },
+  { act: 'pin', icon: 'pin', label: e.pinned ? 'Unpin' : 'Pin', kbd: 'P' },
+  '-',
+  ...(e.folder === 'archive' ? [] : [{ act: 'archive', icon: 'archive', label: 'Archive', kbd: 'E' }]),
+  { act: 'delete', icon: 'trash', label: 'Delete', kbd: 'Del', cls: 'danger' },
+];
+
+/* ============================================================
+   Menu (context menu, sort, settings)
+   ============================================================ */
+let menuPick = null;
+function openMenu(items, x, y, pick, { wide = false, label = '' } = {}) {
+  menu.innerHTML = (label ? `<div class="menu-label">${esc(label)}</div>` : '') + items.map(it => it === '-' ? '<hr>' :
+    `<button role="menuitem" data-act="${it.act}" class="${it.cls || ''}">${it.icon ? ic(it.icon) : '<span class="blank"></span>'}<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${it.kbd}</kbd>` : ''}${it.checked ? ic('check', 'check') : ''}</button>`).join('');
+  menu.classList.toggle('wide', wide);
+  menuPick = pick;
+  menu.style.left = x + 'px'; menu.style.top = y + 'px';
+  menu.classList.add('open');
+  const r = menu.getBoundingClientRect();
+  if (r.right > innerWidth - 8) menu.style.left = Math.max(8, innerWidth - r.width - 8) + 'px';
+  if (r.bottom > innerHeight - 8) menu.style.top = Math.max(8, y - r.height) + 'px';
+  menu.querySelector('button')?.focus({ preventScroll: true });
+}
+function closeMenu() {
+  if (!menu.classList.contains('open')) return;
+  menu.classList.remove('open');
+  menuPick = null;
+  $$('.row.ctx-target').forEach(r => r.classList.remove('ctx-target'));
+}
+menu.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const p = menuPick; closeMenu(); p && p(b.dataset.act);
+});
+
+/* ============================================================
+   Toast
+   ============================================================ */
+let toastTimer;
+function toast(msg, undo) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button">Undo</button>' : ''}`;
+  if (undo) t.querySelector('button').onclick = () => { undo(); t.classList.remove('show'); };
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 5000 : 2400);
+}
+
+/* ============================================================
+   Compose
+   ============================================================ */
+const composeEl = $('#compose'), cTo = $('#cTo'), cCc = $('#cCc'), cSubject = $('#cSubject'), editor = $('#cEditor');
+const compose = { draftId: null, attachments: [] };
+let savedRange = null;
+
+function openCompose({ to = '', cc = '', subject = '', body = '', attachments = [], draftId = null, caretStart = false } = {}) {
+  if (!composeEl.hidden) closeCompose(true, true);
+  compose.draftId = draftId;
+  compose.attachments = attachments.map(a => ({ ...a }));
+  cTo.value = to; cCc.value = cc; cSubject.value = subject;
+  editor.innerHTML = body;
+  $('#ccRow').hidden = !cc;
+  $('#toRow').classList.remove('invalid');
+  $('#emojiPop').hidden = true;
+  composeEl.classList.remove('min', 'max');
+  const w = Math.min(560, innerWidth - 32), h = Math.min(540, innerHeight - 72);
+  Object.assign(composeEl.style, { width: w + 'px', height: h + 'px', left: Math.max(8, innerWidth - w - 24) + 'px', top: Math.max(8, innerHeight - h - 16) + 'px' });
+  composeEl.hidden = false;
+  updateComposeTitle(); renderChips();
+  if (!to) cTo.focus();
+  else {
+    editor.focus();
+    const r = document.createRange();
+    r.selectNodeContents(editor); r.collapse(caretStart);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+}
+function updateComposeTitle() { $('#cTitleText').textContent = cSubject.value.trim() || 'New Message'; }
+const composeDirty = () => !!(cTo.value.trim() || cCc.value.trim() || cSubject.value.trim() || editor.textContent.trim() || compose.attachments.length);
+
+function parseAddrs(str, strict) {
+  const list = [], bad = [];
+  for (let part of str.split(/[;,]/)) {
+    part = part.trim(); if (!part) continue;
+    let name = '', email = '';
+    const m = part.match(/^(.*?)\s*<([^>]+)>$/);
+    if (m) { name = m[1].replace(/^"|"$/g, '').trim(); email = m[2].trim(); }
+    else if (part.includes('@')) email = part;
+    else {
+      const c = CONTACTS.find(p => p.name.toLowerCase() === part.toLowerCase() || p.name.split(' ')[0].toLowerCase() === part.toLowerCase());
+      if (c) { list.push({ ...c }); continue; }
+      if (strict) { bad.push(part); continue; }
+      list.push({ name: part, email: '' }); continue;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { bad.push(part); if (strict) continue; }
+    if (!name) {
+      const c = CONTACTS.find(p => p.email.toLowerCase() === email.toLowerCase());
+      name = c ? c.name : email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, s => s.toUpperCase());
+    }
+    list.push({ name, email });
+  }
+  return { list, bad };
+}
+
+function saveDraft() {
+  const data = {
+    to: parseAddrs(cTo.value, false).list, cc: parseAddrs(cCc.value, false).list,
+    subject: cSubject.value.trim(), body: editor.innerHTML, attachments: compose.attachments.map(a => ({ ...a })), date: new Date(),
+  };
+  const existing = compose.draftId && byId(compose.draftId);
+  if (existing) { Object.assign(existing, data); existing.preview = textOf(existing.body).slice(0, 180); }
+  else emails.push(E({ folder: 'drafts', from: ME, ...data }));
+}
+function closeCompose(save, silent) {
+  if (save && composeDirty()) { saveDraft(); if (!silent) toast('Draft saved'); }
+  composeEl.hidden = true;
+  compose.draftId = null;
+  renderAll();
+}
+function discardCompose() {
+  if (compose.draftId) emails = emails.filter(e => e.id !== compose.draftId);
+  composeEl.hidden = true;
+  compose.draftId = null;
+  toast('Draft discarded');
+  renderAll();
+}
+function sendCompose() {
+  const to = parseAddrs(cTo.value, true), cc = parseAddrs(cCc.value, true);
+  const bad = [...to.bad, ...cc.bad];
+  if (!to.list.length || bad.length) {
+    $('#toRow').classList.add('invalid');
+    toast(bad.length ? `“${bad[0]}” isn't a valid email address` : 'Add at least one recipient');
+    cTo.focus();
+    return;
+  }
+  const base = { from: ME, to: to.list, cc: cc.list, subject: cSubject.value.trim(), body: editor.innerHTML || '<p></p>', attachments: compose.attachments.map(a => ({ ...a })), date: new Date() };
+  emails.push(E({ folder: 'sent', ...base }));
+  if ([...to.list, ...cc.list].some(p => p.email.toLowerCase() === ME.email)) emails.push(E({ folder: 'inbox', unread: true, ...base }));
+  if (compose.draftId) emails = emails.filter(e => e.id !== compose.draftId);
+  composeEl.hidden = true;
+  compose.draftId = null;
+  toast('Message sent');
+  renderAll();
+}
+
+function openDraft(e) {
+  openCompose({ to: e.to.map(fmtAddr).join('; '), cc: e.cc.map(fmtAddr).join('; '), subject: e.subject, body: e.body, attachments: e.attachments, draftId: e.id });
+}
+function openReply(e, mode) {
+  const prefix = mode === 'forward' ? 'FW: ' : 'RE: ';
+  const subject = e.subject.toUpperCase().startsWith(prefix) ? e.subject : prefix + e.subject;
+  const same = (a, b) => a.email && b.email && a.email.toLowerCase() === b.email.toLowerCase();
+  const dedupe = arr => arr.filter((p, i) => p.email !== ME.email && arr.findIndex(q => same(q, p) || q.name === p.name) === i);
+  let to = [], cc = [];
+  if (mode !== 'forward') {
+    const primary = e.from.email === ME.email ? e.to : [e.from];
+    to = mode === 'replyAll' ? dedupe([...primary, ...e.to]) : primary;
+    if (mode === 'replyAll') cc = dedupe(e.cc).filter(p => !to.some(t => same(t, p)));
+  }
+  const quote = `<p><br></p><div class="quoted"><hr><p class="small"><b>From:</b> ${esc(fmtAddr(e.from))}<br><b>Sent:</b> ${esc(longTime(e.date))}<br><b>To:</b> ${esc(e.to.map(fmtAddr).join('; '))}${e.cc.length ? `<br><b>Cc:</b> ${esc(e.cc.map(fmtAddr).join('; '))}` : ''}<br><b>Subject:</b> ${esc(e.subject)}</p>${e.body}</div>`;
+  openCompose({ to: to.map(fmtAddr).join('; '), cc: cc.map(fmtAddr).join('; '), subject, body: quote, attachments: mode === 'forward' ? e.attachments : [], caretStart: true });
+  if (mode === 'forward') cTo.focus();
+}
+
+function renderChips() {
+  $('#cChips').innerHTML = compose.attachments.map((a, i) =>
+    `<span class="chip">${ic('clip', 'xs')}<span>${esc(a.name)} · ${esc(a.size)}</span><button type="button" data-rm="${i}" aria-label="Remove ${esc(a.name)}">${ic('x')}</button></span>`).join('');
+}
+function saveSel() { const s = getSelection(); if (s.rangeCount && editor.contains(s.anchorNode)) savedRange = s.getRangeAt(0).cloneRange(); }
+function restoreSel() {
+  editor.focus();
+  if (savedRange && editor.contains(savedRange.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); }
+}
+
+const EMOJI = ['😀','😂','😊','😍','🙂','😅','🤔','👀','👍','👏','🙏','🎉','🔥','✅','❤️','🚀'];
+$('#emojiPop').innerHTML = EMOJI.map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('');
+
+$('#cTools').addEventListener('mousedown', ev => { if (ev.target.closest('.tb,[data-emoji]')) ev.preventDefault(); });
+$('#cTools').addEventListener('click', ev => {
+  const em = ev.target.closest('[data-emoji]');
+  if (em) { restoreSel(); document.execCommand('insertText', false, em.dataset.emoji); saveSel(); $('#emojiPop').hidden = true; return; }
+  const b = ev.target.closest('.tb'); if (!b) return;
+  const cmd = b.dataset.cmd;
+  if (cmd === 'emoji') { $('#emojiPop').hidden = !$('#emojiPop').hidden; return; }
+  if (cmd === 'attach') { $('#cFile').click(); return; }
+  if (cmd === 'link') {
+    saveSel();
+    let url = prompt('Link address', 'https://');
+    if (!url || url === 'https://') return;
+    if (!/^(https?:|mailto:)/i.test(url)) url = 'https://' + url;
+    restoreSel();
+    const s = getSelection();
+    if (!s.rangeCount || s.isCollapsed) document.execCommand('insertHTML', false, `<a href="${esc(url)}">${esc(url)}</a>&nbsp;`);
+    else document.execCommand('createLink', false, url);
+    return;
+  }
+  restoreSel();
+  document.execCommand(cmd, false, null);
+  updateToolbar();
+});
+$('#cFile').addEventListener('change', ev => {
+  for (const f of ev.target.files) compose.attachments.push({ name: f.name, size: fmtSize(f.size) });
+  ev.target.value = '';
+  renderChips();
+});
+$('#cChips').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-rm]'); if (!b) return;
+  compose.attachments.splice(+b.dataset.rm, 1); renderChips();
+});
+function updateToolbar() {
+  for (const c of ['bold', 'italic', 'underline', 'insertUnorderedList']) {
+    let on = false; try { on = document.queryCommandState(c); } catch (_) {}
+    $(`.tb[data-cmd="${c}"]`).classList.toggle('on', on);
+  }
+}
+document.addEventListener('selectionchange', () => {
+  if (composeEl.hidden) return;
+  const s = getSelection();
+  if (!s.rangeCount || !editor.contains(s.anchorNode)) return;
+  saveSel(); updateToolbar();
+});
+cSubject.addEventListener('input', updateComposeTitle);
+cTo.addEventListener('input', () => $('#toRow').classList.remove('invalid'));
+$('#ccToggle').addEventListener('click', () => { $('#ccRow').hidden = false; cCc.focus(); });
+$('#cSend').addEventListener('click', sendCompose);
+$('#cDiscard').addEventListener('click', discardCompose);
+composeEl.addEventListener('keydown', ev => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); sendCompose(); }
+  if (ev.key === 'Escape' && !menu.classList.contains('open')) { ev.preventDefault(); ev.stopPropagation(); closeCompose(true); }
+});
+
+// title bar: buttons, drag, double-click to maximize
+const cTitle = $('#cTitle');
+cTitle.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-c]');
+  if (!b) { if (composeEl.classList.contains('min')) composeEl.classList.remove('min'); return; }
+  if (b.dataset.c === 'min') composeEl.classList.toggle('min');
+  if (b.dataset.c === 'max') { composeEl.classList.remove('min'); composeEl.classList.toggle('max'); }
+  if (b.dataset.c === 'close') closeCompose(true);
+});
+cTitle.addEventListener('dblclick', ev => { if (!ev.target.closest('button') && !composeEl.classList.contains('min')) composeEl.classList.toggle('max'); });
+cTitle.addEventListener('pointerdown', ev => {
+  if (ev.button !== 0 || ev.target.closest('button') || isMobile() || composeEl.classList.contains('min') || composeEl.classList.contains('max')) return;
+  const r = composeEl.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+  cTitle.setPointerCapture(ev.pointerId);
+  const move = e => {
+    composeEl.style.left = clamp(e.clientX - dx, 0, innerWidth - r.width) + 'px';
+    composeEl.style.top = clamp(e.clientY - dy, 0, innerHeight - 40) + 'px';
+  };
+  const up = () => { cTitle.removeEventListener('pointermove', move); cTitle.removeEventListener('pointerup', up); cTitle.removeEventListener('pointercancel', up); };
+  cTitle.addEventListener('pointermove', move);
+  cTitle.addEventListener('pointerup', up);
+  cTitle.addEventListener('pointercancel', up);
+});
+
+/* ============================================================
+   Theme
+   ============================================================ */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('mail-demo-theme', t); } catch (_) {}
+  const b = $('#themeBtn');
+  b.innerHTML = ic(t === 'dark' ? 'sun' : 'moon');
+  b.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+}
+let initialTheme = 'light';
+try { initialTheme = localStorage.getItem('mail-demo-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}
+$('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+function openSettings(anchor) {
+  const r = anchor.getBoundingClientRect();
+  const dark = document.documentElement.dataset.theme === 'dark';
+  openMenu([
+    { act: 'light', icon: 'sun', label: 'Light theme', checked: !dark },
+    { act: 'dark', icon: 'moon', label: 'Dark theme', checked: dark },
+    '-',
+    { act: 'help', icon: 'help', label: 'Keyboard shortcuts', kbd: '?' },
+  ], r.left, r.bottom + 6, a => {
+    if (a === 'light' || a === 'dark') applyTheme(a);
+    if (a === 'help') $('#helpDlg').showModal();
+  }, { wide: true, label: `${ME.name} · ${ME.email}` });
+}
+
+/* ============================================================
+   Event wiring
+   ============================================================ */
+// static icons
+$$('[data-icon]').forEach(el => { el.insertAdjacentHTML('afterbegin', ic(el.dataset.icon, el.dataset.cls || '')); });
+$('#brandName').textContent = APP_NAME;
+
+$('#newMail').addEventListener('click', () => openCompose());
+$('#folderList').addEventListener('click', ev => {
+  const more = ev.target.closest('[data-more]');
+  if (more) { state.moreOpen = !state.moreOpen; renderFolders(); $('[data-more]').focus(); return; }
+  const f = ev.target.closest('[data-folder]');
+  if (f) setFolder(f.dataset.folder);
+});
+$('#folderList').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  const el = ev.target.closest('.folder'); if (!el) return;
+  ev.preventDefault(); el.click();
+});
+$('#folderFilter').addEventListener('input', renderFolders);
+
+$('.tabs').addEventListener('click', ev => {
+  const t = ev.target.closest('.tab'); if (!t) return;
+  state.filter = t.dataset.filter; renderList(true);
+});
+$('#sortBtn').addEventListener('click', ev => {
+  const r = ev.currentTarget.getBoundingClientRect();
+  openMenu([
+    { act: 'newest', label: 'Newest on top', checked: state.sort === 'newest' },
+    { act: 'oldest', label: 'Oldest on top', checked: state.sort === 'oldest' },
+    { act: 'sender', label: 'From (A–Z)', checked: state.sort === 'sender' },
+  ], r.right - 180, r.bottom + 4, a => { state.sort = a; renderList(true); });
+});
+
+const search = $('#search');
+search.addEventListener('input', () => {
+  state.q = search.value;
+  $('#clearSearch').hidden = !search.value;
+  renderList();
+});
+search.addEventListener('keydown', ev => { if (ev.key === 'Escape') { search.value = ''; search.dispatchEvent(new Event('input')); search.blur(); } });
+$('#clearSearch').addEventListener('click', ev => { ev.preventDefault(); search.value = ''; search.dispatchEvent(new Event('input')); search.focus(); });
+
+rowsEl.addEventListener('click', ev => {
+  const row = ev.target.closest('.row'); if (!row) return;
+  const btn = ev.target.closest('[data-act]');
+  if (btn) { ev.stopPropagation(); act(btn.dataset.act, row.dataset.id, btn); return; }
+  select(row.dataset.id);
+});
+rowsEl.addEventListener('contextmenu', ev => {
+  const row = ev.target.closest('.row'); if (!row) return;
+  ev.preventDefault();
+  const e = byId(row.dataset.id);
+  let { clientX: x, clientY: y } = ev;
+  if (!x && !y) { const r = row.getBoundingClientRect(); x = r.left + 40; y = r.top + r.height / 2; }
+  openMenu(msgItems(e), x, y, a => act(a, e.id));
+  row.classList.add('ctx-target');
+});
+rowsEl.addEventListener('keydown', ev => {
+  const row = ev.target.closest('.row');
+  if (row && ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); select(row.dataset.id, { focus: true }); }
+});
+
+readerEl.addEventListener('click', ev => {
+  const link = ev.target.closest('.msg-body a');
+  if (link) { ev.preventDefault(); toast('Links are disabled in this demo'); return; }
+  const at = ev.target.closest('[data-att]');
+  if (at) { toast(`Previewing “${at.dataset.att}” isn't part of this demo`); return; }
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'back') { app.classList.remove('reading'); focusSelectedRow(); return; }
+  act(b.dataset.act, state.selectedId, b);
+});
+
+$$('.rail-btn[data-app]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.app !== 'Mail') toast(`${b.dataset.app} isn't part of this demo`);
+}));
+$('#settingsBtn').addEventListener('click', ev => openSettings(ev.currentTarget));
+$('#railSettings').addEventListener('click', ev => openSettings(ev.currentTarget));
+$('#meBtn').addEventListener('click', ev => openSettings(ev.currentTarget));
+$('#railMe').addEventListener('click', ev => openSettings(ev.currentTarget));
+$('#helpBtn').addEventListener('click', () => $('#helpDlg').showModal());
+$('#helpClose').addEventListener('click', () => $('#helpDlg').close());
+$('#bellBtn').addEventListener('click', () => { $('#bellDot').hidden = true; toast("You're all caught up"); });
+$('#menuBtn').addEventListener('click', () => app.classList.toggle('drawer'));
+$('#scrim').addEventListener('click', () => app.classList.remove('drawer'));
+
+// close popups on outside interaction
+document.addEventListener('pointerdown', ev => {
+  if (!menu.contains(ev.target)) closeMenu();
+  if (!ev.target.closest('#emojiPop,[data-cmd="emoji"]')) $('#emojiPop').hidden = true;
+}, true);
+addEventListener('resize', () => {
+  closeMenu();
+  if (!isMobile()) app.classList.remove('drawer');
+  if (!composeEl.hidden && !isMobile()) {
+    const r = composeEl.getBoundingClientRect();
+    composeEl.style.left = clamp(r.left, 0, Math.max(0, innerWidth - r.width)) + 'px';
+    composeEl.style.top = clamp(r.top, 0, Math.max(0, innerHeight - 40)) + 'px';
+  }
+});
+addEventListener('blur', closeMenu);
+rowsEl.addEventListener('scroll', closeMenu, { passive: true });
+readerEl.addEventListener('scroll', closeMenu, { passive: true });
+
+/* ============================================================
+   Keyboard shortcuts
+   ============================================================ */
+document.addEventListener('keydown', ev => {
+  if (menu.classList.contains('open')) {
+    const items = $$('button', menu), i = items.indexOf(document.activeElement);
+    if (ev.key === 'Escape') { ev.preventDefault(); closeMenu(); return; }
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); items[(i + 1) % items.length].focus(); return; }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); return; }
+    if (ev.key === 'Tab') closeMenu();
+    return;
+  }
+  if ($('#helpDlg').open) return;
+  const k = ev.key;
+  if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && k.toLowerCase() === 'n') { ev.preventDefault(); openCompose(); return; }
+  const typing = ev.target.closest && ev.target.closest('input, textarea, [contenteditable="true"]');
+  if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+
+  if (k === 'Escape') {
+    if (app.classList.contains('drawer')) app.classList.remove('drawer');
+    else if (app.classList.contains('reading') && isMobile()) { app.classList.remove('reading'); focusSelectedRow(); }
+    return;
+  }
+  if (k === '/') { ev.preventDefault(); search.focus(); return; }
+  if (k === '?') { $('#helpDlg').showModal(); return; }
+  if (k === 'n' || k === 'N') { ev.preventDefault(); openCompose(); return; }
+  if (k === 'ArrowDown' || k === 'j') { ev.preventDefault(); step(1); return; }
+  if (k === 'ArrowUp' || k === 'k') { ev.preventDefault(); step(-1); return; }
+
+  const id = state.selectedId;
+  if (!id || !byId(id) || byId(id).folder !== state.folder) return;
+  const map = { r: 'reply', R: 'replyAll', F: 'forward', q: 'markRead', u: 'markUnread', Insert: 'flag', f: 'flag', p: 'pin', e: 'archive', Delete: 'delete', Backspace: 'delete' };
+  const a = map[k];
+  if (!a) return;
+  if ((k === 'R' || k === 'F') && !ev.shiftKey) return;
+  ev.preventDefault();
+  act(a, id);
+});
+
+/* ============================================================
+   Init
+   ============================================================ */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+applyTheme(initialTheme);
+renderAll();
+rowsEl.scrollTop = 0;
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-anim')));
+})();
+</script>
+</body>
+</html>

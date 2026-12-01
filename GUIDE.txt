@@ -1,0 +1,132 @@
+SECUREMAIL — SHORT GUIDE
+========================
+
+What this application does
+--------------------------
+SecureMail is a small mail-client prototype. It looks like Outlook or Gmail,
+but it is a simulation. It does not connect to Gmail, Outlook, or any real
+mail service.
+
+A message body is encrypted when it is sent. The server decrypts it only when
+BOTH of these are true:
+
+  1. MFA is true
+     The person types a 6-digit code from an authenticator app.
+     The code is never emailed. Knowing the mailbox password is not enough.
+
+  2. Permission is true
+     The sender still allows that person to read the message.
+     The server checks this on every open. The sender can revoke it later.
+
+If either check fails, or if anything errors, access is denied. The body
+stays encrypted. Subjects stay visible (as in normal mail). Only the body
+is protected.
+
+Start it
+--------
+  1. Open a terminal in this project folder.
+  2. Run:  pip install -r requirements.txt
+  3. Run:  python app.py
+  4. Open: http://127.0.0.1:5000
+
+The first start loads demo accounts and three sample messages.
+To wipe and reload that data later: python seed.py
+Or use "Reset demo data" inside the app's Demo guide.
+
+Demo accounts
+-------------
+Click an account on the sign-in page (demo mode) or type these in:
+
+  Nobel Timshina    nobel@company.com    Sender#2026      sender
+  Sujal Thapa       sujal@gmail.com      Recipient#2026   recipient
+  Alex Morgan       wrong@yahoo.com      Wrong#2026       recipient
+
+Nobel sends mail and can revoke or restore access.
+Sujal and Alex receive mail and must enter a code to read it.
+
+Sample messages already loaded
+------------------------------
+  - "Q3 Financial Report (CONFIDENTIAL)"  to Sujal
+  - "Employee Benefits Enrollment 2027"    to Sujal
+  - "Lab results - Patient #8841"          to Alex (sent to the wrong person)
+
+How to move around
+------------------
+  - Sign in. You can stay signed in as more than one person.
+  - Avatar menu -> Add another account, then switch between them.
+  - Sender sees Sent and New message.
+  - Recipient sees Inbox. Opening a message shows four steps:
+    signed in -> authenticator code -> permission check -> decrypt.
+  - Demo phone (top bar) shows that recipient's live 6-digit code
+    and a 30-second countdown. This exists only for the demo.
+  - Security log records every allow and deny.
+  - Demo guide shows the four cases and ticks them off as you do them.
+  - MFA setup shows a real QR code for Google or Microsoft Authenticator.
+
+Rules while you demo
+--------------------
+  - Each code works once. If it is rejected as already used, wait until
+    the ring on the demo phone reaches zero, then use the new code.
+  - Five wrong codes lock that account for 5 minutes.
+  - Five wrong passwords lock sign-in for 5 minutes.
+  - A wrong code does not reveal whether access was revoked.
+  - Only the original sender can revoke, restore, or add a reader.
+  - Revoke stops future opens. It cannot take back text already read.
+
+Demo script (about 5 minutes)
+-----------------------------
+Do these in order. Open Demo guide in the app to watch the coverage table.
+
+1. Authorized reader (MFA yes, permission yes -> granted)
+   - Sign in as Sujal.
+   - Open "Q3 Financial Report".
+   - Open Demo phone and type the 6-digit code.
+   - Expect: "Access granted" and the message shown. All 4 steps green.
+
+2. Stolen mailbox password (MFA no, permission yes -> denied)
+   - Open the same message again.
+   - Type 000000 (an attacker has the password, not the phone).
+   - Expect: "That code didn't work". The message stays encrypted.
+
+3. Sender revokes access (MFA yes, permission no -> denied)
+   - Avatar menu -> Add another account -> sign in as Nobel.
+   - Sent -> "Q3 Financial Report" -> Revoke Sujal.
+   - Status turns Revoked. The timeline shows the revoke.
+   - Switch back to Sujal.
+   - Wait for the phone's NEXT code and enter it.
+   - Expect: "Access revoked". The code was valid, permission was not.
+
+4. Both checks fail (MFA no, permission no -> denied)
+   - While Sujal is still revoked, enter a wrong code.
+   - Expect: denied, and the screen does not say that access was revoked.
+
+5. Check the evidence
+   - Switch to Nobel.
+   - Open Security log, or the coverage table on Demo guide.
+   - All four MFA x Permission combinations should be recorded.
+
+6. Optional: restore, and the wrong-recipient case
+   - As Nobel, click Restore on Sujal. Sujal can open again with a fresh code.
+   - As Nobel, open "Lab results - Patient #8841" (it went to Alex by mistake).
+   - Revoke Alex before Alex opens it. Alex can never read it.
+   - Restore gives access back.
+
+Send your own message
+---------------------
+  1. Sign in as Nobel.
+  2. New message. Enter a recipient, subject, and body.
+  3. Send. The body is encrypted before it is stored.
+  4. On the sent message you can see who can read it, revoke, restore,
+     or grant another person, plus open counts and an activity timeline.
+  5. Sign in as that recipient, open the message, and enter their code.
+
+Turn the demo helpers off
+--------------------------
+Set SECURE_MAIL_DEMO=0 before starting the app.
+That hides the demo phone, the guide, one-click logins, and reset.
+Sign-in, MFA, revoke, and the security log still work.
+
+GitHub
+------
+Source: https://github.com/Sujal-thapaa/secure-mail
+This app runs on your computer. GitHub stores the code; it does not run it.
