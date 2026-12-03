@@ -4,22 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% block title %}SecureMail{% endblock %}</title>
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
 <header class="topbar">
   <a class="logo" href="{{ url_for('index') }}">{{ icon('shield-check') }}<span>SecureMail</span><span class="proto">prototype</span></a>
-  <span class="spacer"></span>
+  <div class="top-search">{% block topsearch %}{% endblock %}</div>
+  <div class="top-actions">
   {% if me %}
     {% if demo and me.role == 'recipient' %}
-      <a class="btn ghost sm" href="{{ url_for('phone', email=me.email) }}" target="demo-phone" data-popup="380,780" title="Open the simulated authenticator phone">{{ icon('phone','sm') }}<span class="lbl">Demo phone</span></a>
+      <a class="tbtn" href="{{ url_for('phone', email=me.email) }}" target="demo-phone" data-popup="380,780" title="Open the simulated authenticator phone">{{ icon('phone') }}<span class="lbl">Demo phone</span></a>
     {% endif %}
-    {% if demo %}
-      <a class="btn ghost sm" href="{{ url_for('demo') }}" title="Demo guide">{{ icon('book','sm') }}<span class="lbl">Demo guide</span></a>
-    {% endif %}
+  {% endif %}
+    {% if demo %}<a class="tbtn icon-only" href="{{ url_for('demo') }}" title="Demo guide" aria-label="Demo guide">{{ icon('book') }}</a>{% endif %}
+    <button type="button" class="tbtn icon-only" id="theme-toggle" title="Switch light / dark mode" aria-label="Switch light or dark mode"><span class="when-light">{{ icon('moon') }}</span><span class="when-dark">{{ icon('sun') }}</span></button>
+  {% if me %}
     <details class="acct">
-      <summary aria-label="Account menu"><span class="avatar {{ me.email|avclass }}">{{ me.name|initials }}</span></summary>
+      <summary aria-label="Account menu"><span class="avatar sm {{ me.email|avclass }}">{{ me.name|initials }}</span></summary>
       <div class="menu">
         <div class="menu-me">
           <span class="avatar lg {{ me.email|avclass }}">{{ me.name|initials }}</span>
@@ -49,26 +52,25 @@
       </div>
     </details>
   {% else %}
-    {% if demo %}<a class="btn ghost sm" href="{{ url_for('demo') }}">{{ icon('book','sm') }}<span class="lbl">Demo guide</span></a>{% endif %}
-    <a class="btn sm" href="{{ url_for('login') }}">Sign in</a>
+    <a class="tbtn signin" href="{{ url_for('login') }}">Sign in</a>
   {% endif %}
+  </div>
 </header>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}
 <div class="toasts">{% for cat, m in msgs %}<div class="flash {{ cat }}" role="status">{{ m }}</div>{% endfor %}</div>
 {% endif %}{% endwith %}
 <div class="shell{% if not me %} solo{% endif %}">
   {% if me %}
-  <nav class="nav" aria-label="Mailbox">
+  <nav class="rail" aria-label="Apps">
     {% if me.role == 'sender' %}
-      <a class="btn compose-btn" href="{{ url_for('compose') }}">{{ icon('plus') }}<span class="lbl">New message</span></a>
-      <a class="navitem{% if section in ('sent','compose') %} active{% endif %}" href="{{ url_for('sent') }}">{{ icon('send') }}<span class="lbl">Sent</span></a>
+      <a class="railitem{% if section in ('sent','compose') %} active{% endif %}" href="{{ url_for('sent') }}" title="Mail">{{ icon('mail') }}<span class="lbl">Mail</span></a>
+      <a class="railitem only-mobile" href="{{ url_for('compose') }}" title="New mail">{{ icon('pencil') }}<span class="lbl">New</span></a>
     {% else %}
-      <a class="navitem{% if section == 'inbox' %} active{% endif %}" href="{{ url_for('inbox') }}">{{ icon('inbox') }}<span class="lbl">Inbox</span></a>
-      <a class="navitem{% if section == 'enroll' %} active{% endif %}" href="{{ url_for('enroll') }}">{{ icon('key') }}<span class="lbl">MFA setup</span></a>
+      <a class="railitem{% if section == 'inbox' %} active{% endif %}" href="{{ url_for('inbox') }}" title="Mail">{{ icon('mail') }}<span class="lbl">Mail</span></a>
+      <a class="railitem{% if section == 'enroll' %} active{% endif %}" href="{{ url_for('enroll') }}" title="MFA setup">{{ icon('key') }}<span class="lbl">MFA setup</span></a>
     {% endif %}
-    <a class="navitem{% if section == 'audit' %} active{% endif %}" href="{{ url_for('audit_view') }}">{{ icon('list') }}<span class="lbl">Security log</span></a>
-    {% if demo %}<a class="navitem{% if section == 'demo' %} active{% endif %}" href="{{ url_for('demo') }}">{{ icon('book') }}<span class="lbl">Demo guide</span></a>{% endif %}
-    <div class="nav-note"><b>Protected mail.</b> Opening a message needs your authenticator code and a live permission check.</div>
+    <a class="railitem{% if section == 'audit' %} active{% endif %}" href="{{ url_for('audit_view') }}" title="Security log">{{ icon('list') }}<span class="lbl">Security log</span></a>
+    {% if demo %}<a class="railitem{% if section == 'demo' %} active{% endif %}" href="{{ url_for('demo') }}" title="Demo guide">{{ icon('book') }}<span class="lbl">Demo guide</span></a>{% endif %}
   </nav>
   {% endif %}
   {% block main %}{% endblock %}

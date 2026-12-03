@@ -12,7 +12,7 @@
 {%- endmacro %}
 
 {% macro sent_item(it, active) -%}
-<li data-text="{{ (it.subject ~ ' ' ~ it.recipients|map(attribute='recipient_email')|join(' '))|lower }}">
+<li data-text="{{ (it.subject ~ ' ' ~ it.recipients|map(attribute='recipient_email')|join(' '))|lower }}" data-status="{{ 'active' if it.active }} {{ 'revoked' if it.active < it.total }}">
   <a class="mail-item{% if it.id == active %} active{% endif %}" href="{{ url_for('sent_detail', mid=it.id) }}">
     {% set first = it.recipients[0] if it.recipients else None %}
     <span class="avatar {{ (first.recipient_email if first else 'x')|avclass }}">{{ (first.name if first else '?')|initials }}</span>

@@ -11,8 +11,8 @@
 {% else %}
 <div class="pane-inner">
   <a class="back-btn" href="{{ url_for('sent') }}">{{ icon('back') }} Sent</a>
+  <h2 class="subject">{{ msg.subject }}</h2>
   <header class="msg-head">
-    <h2>{{ msg.subject }}</h2>
     <div class="chips">
       <span class="pill brand">{{ icon('lock','sm') }} Encrypted</span>
       <span class="pill">{{ icon('key','sm') }} MFA required</span>

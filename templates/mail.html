@@ -1,16 +1,42 @@
 {% extends "base.html" %}
 {% from "_parts.html" import inbox_item, sent_item %}
 {% block bodyclass %}mail{% if pane_open %} pane-open{% endif %}{% endblock %}
+{% block topsearch %}
+<div class="field-icon">{{ icon('search') }}<input id="filter" type="search" placeholder="Search" autocomplete="off" aria-label="Search messages"></div>
+{% endblock %}
 {% block main %}
+{% set is_sender = me.role == 'sender' %}
+<aside class="folders" aria-label="Folders">
+  {% if is_sender %}
+    <a class="newmail" href="{{ url_for('compose') }}">{{ icon('pencil','sm') }}<span>New mail</span></a>
+  {% endif %}
+  <div class="folder-acct">{{ icon('chevron','sm') }}<span>{{ me.email }}</span></div>
+  <ul class="folder-list">
+    {% if is_sender %}
+      <li><a class="folder{% if section in ('sent','compose') %} active{% endif %}" href="{{ url_for('sent') }}">{{ icon('send','sm') }}<span>Sent Items</span>{% if items %}<span class="count">{{ items|length }}</span>{% endif %}</a></li>
+    {% else %}
+      <li><a class="folder active" href="{{ url_for('inbox') }}">{{ icon('inbox','sm') }}<span>Inbox</span>{% if items %}<span class="count">{{ items|length }}</span>{% endif %}</a></li>
+      <li><a class="folder" href="{{ url_for('enroll') }}">{{ icon('key','sm') }}<span>MFA setup</span></a></li>
+    {% endif %}
+    <li><a class="folder" href="{{ url_for('audit_view') }}">{{ icon('list','sm') }}<span>Security log</span></a></li>
+  </ul>
+  <div class="nav-note">{{ icon('shield-check','sm') }}<div><b>Protected mail.</b> Opening a message needs your authenticator code and a live permission check.</div></div>
+</aside>
 <section class="list" aria-label="Messages">
   <div class="list-head">
-    <h1>{{ 'Sent' if me.role == 'sender' else 'Inbox' }}</h1>
+    <h1>{{ 'Sent Items' if is_sender else 'Inbox' }}</h1>
     <span class="muted">{{ items|length }} message{{ '' if items|length == 1 else 's' }}</span>
   </div>
-  <div class="field-icon">{{ icon('search') }}<input id="filter" type="search" placeholder="Search messages" autocomplete="off" aria-label="Search messages"></div>
+  <div class="tabs" role="group" aria-label="Filter messages">
+    <button type="button" class="tab" data-status="all" aria-pressed="true">All</button>
+    {% if is_sender %}
+    <button type="button" class="tab" data-status="active" aria-pressed="false">Active</button>
+    <button type="button" class="tab" data-status="revoked" aria-pressed="false">Revoked</button>
+    {% endif %}
+  </div>
   <ul class="mail-list">
     {% for it in items %}
-      {% if me.role == 'sender' %}{{ sent_item(it, active) }}{% else %}{{ inbox_item(it, active) }}{% endif %}
+      {% if is_sender %}{{ sent_item(it, active) }}{% else %}{{ inbox_item(it, active) }}{% endif %}
     {% else %}
       <li class="list-empty">No messages yet.</li>
     {% endfor %}

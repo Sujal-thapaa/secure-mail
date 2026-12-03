@@ -14,11 +14,14 @@
       } else if (mode === 'clock') {
         s = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
       } else if (d.toDateString() === now.toDateString()) {
-        s = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        s = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });          // today: time
+      } else if (now >= d && now - d < 6 * 24 * 3600 * 1000) {
+        s = d.toLocaleDateString([], { weekday: 'short' }) + ' ' +                       // this week: day
+          d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       } else if (d.getFullYear() === now.getFullYear()) {
-        s = d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        s = d.toLocaleDateString([], { month: 'numeric', day: 'numeric' });            // older: date
       } else {
-        s = d.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+        s = d.toLocaleDateString([], { year: 'numeric', month: 'numeric', day: 'numeric' });
       }
       el.textContent = s;
       el.title = d.toString();
@@ -26,14 +29,34 @@
   }
   fmtTimes();
 
-  // ---- search box filters the message list
-  var filter = $('#filter');
-  if (filter) {
-    filter.addEventListener('input', function () {
-      var q = filter.value.trim().toLowerCase();
-      $$('.mail-list li[data-text]').forEach(function (li) { li.hidden = !!q && li.getAttribute('data-text').indexOf(q) === -1; });
+  // ---- light / dark mode toggle (theme.js applies the saved choice before paint)
+  var themeBtn = $('#theme-toggle');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function () {
+      var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('sm-theme', next); } catch (e) { /* storage blocked */ }
     });
   }
+
+  // ---- search box + All / Active / Revoked tabs filter the message list
+  var filter = $('#filter'), status = 'all';
+  var applyFilter = function () {
+    var q = filter ? filter.value.trim().toLowerCase() : '';
+    $$('.mail-list li[data-text]').forEach(function (li) {
+      var okText = !q || li.getAttribute('data-text').indexOf(q) !== -1;
+      var okStatus = status === 'all' || (' ' + (li.getAttribute('data-status') || '') + ' ').indexOf(' ' + status + ' ') !== -1;
+      li.hidden = !(okText && okStatus);
+    });
+  };
+  if (filter) { filter.addEventListener('input', applyFilter); }
+  $$('.tab[data-status]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      status = tab.getAttribute('data-status');
+      $$('.tab[data-status]').forEach(function (t) { t.setAttribute('aria-pressed', t === tab ? 'true' : 'false'); });
+      applyFilter();
+    });
+  });
 
   // ---- 6-digit code box: digits only, submits itself on the 6th digit
   $$('input.code-input').forEach(function (inp) {
@@ -45,7 +68,7 @@
         if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
       }
     });
-    if (window.matchMedia && window.matchMedia('(min-width: 861px)').matches) { inp.focus({ preventScroll: true }); }
+    if (window.matchMedia && window.matchMedia('(min-width: 768px)').matches) { inp.focus({ preventScroll: true }); }
   });
 
   // ---- confirm dangerous actions
